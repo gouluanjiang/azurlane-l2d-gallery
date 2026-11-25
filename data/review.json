@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-11-21T09:47:14.945Z",
+  "checkedAt": "2026-11-25T11:15:29.293Z",
   "items": [
     {
       "announcedCharacter": "那不勒斯",
@@ -22,6 +22,19 @@
         "wikiImage": "File:那不勒斯换装2.jpg",
         "wikiSource": "https://wiki.biligame.com/blhx/%E6%A8%A1%E5%9D%97%3AClothList%2Fjson"
       }
+    },
+    {
+      "announcedCharacter": "莫洛托夫",
+      "name": "水上微醺",
+      "type": "L2D+",
+      "releaseDate": "2026-11-24",
+      "kind": "new",
+      "announcementDate": "2026-11-24",
+      "announcementId": 18631,
+      "announcementTitle": "2026维护公告（2026年11月24日10:00）",
+      "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18631",
+      "evidence": "莫洛托夫-「水上微醺」【Live2D+】",
+      "reason": "WIKI_SKIN_NOT_READY"
     }
   ]
 }
