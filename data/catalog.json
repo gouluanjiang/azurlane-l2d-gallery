@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
-  "version": "20261125T111529293Z-ae87aba500dc",
-  "updatedTo": "2026-10-22",
-  "checkedAt": "2026-11-25T11:15:29.293Z",
+  "version": "20261128T102348495Z-9d06b4b1c97f",
+  "updatedTo": "2026-11-24",
+  "checkedAt": "2026-11-28T10:23:48.495Z",
   "skins": [
     {
       "id": "azl-3952c66d501a9c8b",
@@ -4364,7 +4364,28 @@
       "wikiImage": "File:塞利米耶号换装.jpg",
       "artworkSha256": "c91711c4b3be9f7ebee8146f73ca47a22aedb63698e5a8132b5dec64425142c3",
       "artworkBytes": 1194516
+    },
+    {
+      "id": "azl-91f868b84e0e7f0a",
+      "character": "莫洛托夫",
+      "name": "水上微醺",
+      "variant": "换装",
+      "type": "L2D+",
+      "releaseDate": "2026-11-24",
+      "artworkPath": "assets/skins/azl-91f868b84e0e7f0a.jpg",
+      "guidePath": null,
+      "artworkSource": "https://patchwiki.biligame.com/images/blhx/7/7a/g186vjqiirxe1m8igh9esl4s0x6fed9.jpg",
+      "guideSource": null,
+      "guideConfirmed": false,
+      "announcementSource": "https://game.bilibili.com/blhx/news/#news_detail_id=18631",
+      "announcementApi": "https://api.biligame.com/news/18631",
+      "announcementBodySha256": "6bf830fdde283a16102bc2ae747241e61c985087bbb5d807a67d672d1e5c54f9",
+      "announcedCharacter": "莫洛托夫",
+      "wikiSource": "https://wiki.biligame.com/blhx/%E6%A8%A1%E5%9D%97%3AClothList%2Fjson",
+      "wikiImage": "File:莫洛托夫换装.jpg",
+      "artworkSha256": "78755b26794079ad060430edbe691363efe8b8ae94d72e59ad5dd29dcae27968",
+      "artworkBytes": 922345
     }
   ],
-  "reviewCount": 2
+  "reviewCount": 1
 }
