@@ -1,7 +1,7 @@
 {
-  "status": "review_required",
-  "checkedAt": "2026-11-28T10:23:48.495Z",
-  "since": "2026-10-14",
+  "status": "success",
+  "checkedAt": "2026-12-03T00:31:18.003Z",
+  "since": "2026-11-19",
   "sources": [
     {
       "name": "碧蓝航线官网公告列表",
@@ -33,120 +33,6 @@
     }
   ],
   "announcements": [
-    {
-      "id": 18457,
-      "title": "2026维护公告（2026年10月15日10:00）",
-      "date": "2026-10-15",
-      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18457",
-      "apiUrl": "https://api.biligame.com/news/18457",
-      "bodySha256": "88fc043cc20e0094b62abe40ed4364a75f14d50ab4e9378f4562523e94170305",
-      "bodyCharacters": 2319,
-      "newSkins": [],
-      "returningSkins": [
-        {
-          "announcedCharacter": "鳂",
-          "name": "愿望为“爱”",
-          "type": "L2D",
-          "releaseDate": "2026-10-15",
-          "kind": "returning",
-          "announcementDate": "2026-10-15",
-          "announcementId": 18457,
-          "announcementTitle": "2026维护公告（2026年10月15日10:00）",
-          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18457",
-          "evidence": "鳂-「愿望为“爱”」【Live2D】"
-        },
-        {
-          "announcedCharacter": "珍珠号",
-          "name": "魔堡中的堕天使",
-          "type": "L2D+",
-          "releaseDate": "2026-10-19",
-          "kind": "returning",
-          "announcementDate": "2026-10-15",
-          "announcementId": 18457,
-          "announcementTitle": "2026维护公告（2026年10月15日10:00）",
-          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18457",
-          "evidence": "珍珠号-「魔堡中的堕天使」【Live2D+】"
-        },
-        {
-          "announcedCharacter": "安妮女王复仇号",
-          "name": "隐秘之拥的呼唤",
-          "type": "L2D",
-          "releaseDate": "2026-10-19",
-          "kind": "returning",
-          "announcementDate": "2026-10-15",
-          "announcementId": 18457,
-          "announcementTitle": "2026维护公告（2026年10月15日10:00）",
-          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18457",
-          "evidence": "安妮女王复仇号-「隐秘之拥的呼唤」【Live2D】"
-        }
-      ],
-      "acceptedIds": [],
-      "reviewCount": 0
-    },
-    {
-      "id": 18495,
-      "title": "2026维护公告（2026年10月22日10:00）",
-      "date": "2026-10-22",
-      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18495",
-      "apiUrl": "https://api.biligame.com/news/18495",
-      "bodySha256": "3f360731ad0cbd3585d250d99c4bb551cb60db9e5c4217ea2fd6ce16147274a0",
-      "bodyCharacters": 4141,
-      "newSkins": [
-        {
-          "announcedCharacter": "水星号",
-          "name": "天使降临之日",
-          "type": "L2D+",
-          "releaseDate": "2026-10-22",
-          "kind": "new",
-          "announcementDate": "2026-10-22",
-          "announcementId": 18495,
-          "announcementTitle": "2026维护公告（2026年10月22日10:00）",
-          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18495",
-          "evidence": "水星号-「天使降临之日」【Live2D+】"
-        },
-        {
-          "announcedCharacter": "塞利米耶号",
-          "name": "自投罗网的预言家？",
-          "type": "L2D+",
-          "releaseDate": "2026-10-22",
-          "kind": "new",
-          "announcementDate": "2026-10-22",
-          "announcementId": 18495,
-          "announcementTitle": "2026维护公告（2026年10月22日10:00）",
-          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18495",
-          "evidence": "塞利米耶号-「自投罗网的预言家？」【Live2D+】"
-        }
-      ],
-      "returningSkins": [],
-      "acceptedIds": [],
-      "reviewCount": 0
-    },
-    {
-      "id": 18549,
-      "title": "2026维护公告（2026年11月5日10:00）",
-      "date": "2026-11-05",
-      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18549",
-      "apiUrl": "https://api.biligame.com/news/18549",
-      "bodySha256": "f1deeeda763b989616e1f3356bd7623e998df28051f0858f14490d8b8d3e7d61",
-      "bodyCharacters": 2096,
-      "newSkins": [],
-      "returningSkins": [],
-      "acceptedIds": [],
-      "reviewCount": 0
-    },
-    {
-      "id": 18574,
-      "title": "2026维护公告（2026年11月12日10:00）",
-      "date": "2026-11-12",
-      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18574",
-      "apiUrl": "https://api.biligame.com/news/18574",
-      "bodySha256": "2f8811a024b9123233091ffe6bf678f8d9eb58972fa1d7802236ed05c1363309",
-      "bodyCharacters": 1491,
-      "newSkins": [],
-      "returningSkins": [],
-      "acceptedIds": [],
-      "reviewCount": 0
-    },
     {
       "id": 18607,
       "title": "2026维护公告（2026年11月19日10:00）",
@@ -219,8 +105,10 @@
           "evidence": "檚-「八月恋夏」【Live2D】"
         }
       ],
-      "acceptedIds": [],
-      "reviewCount": 1
+      "acceptedIds": [
+        "azl-32caea7c03ac867f"
+      ],
+      "reviewCount": 0
     },
     {
       "id": 18631,
@@ -245,9 +133,45 @@
         }
       ],
       "returningSkins": [],
-      "acceptedIds": [
-        "azl-91f868b84e0e7f0a"
+      "acceptedIds": [],
+      "reviewCount": 0
+    },
+    {
+      "id": 18663,
+      "title": "2026维护公告（2026年12月3日10:00）",
+      "date": "2026-12-03",
+      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18663",
+      "apiUrl": "https://api.biligame.com/news/18663",
+      "bodySha256": "947352680bae0cd21090fb34f083ee31f2eacbd69ce09ba21f03aff5c69dc18d",
+      "bodyCharacters": 2719,
+      "newSkins": [],
+      "returningSkins": [
+        {
+          "announcedCharacter": "鳐（航空母舰）",
+          "name": "落于王座之花",
+          "type": "L2D",
+          "releaseDate": "2026-12-03",
+          "kind": "returning",
+          "announcementDate": "2026-12-03",
+          "announcementId": 18663,
+          "announcementTitle": "2026维护公告（2026年12月3日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18663",
+          "evidence": "鳐（航空母舰）-「落于王座之花」【Live2D】"
+        },
+        {
+          "announcedCharacter": "獭",
+          "name": "不会消失的换装魔法",
+          "type": "L2D",
+          "releaseDate": "2026-12-03",
+          "kind": "returning",
+          "announcementDate": "2026-12-03",
+          "announcementId": 18663,
+          "announcementTitle": "2026维护公告（2026年12月3日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18663",
+          "evidence": "獭-「不会消失的换装魔法」【Live2D】"
+        }
       ],
+      "acceptedIds": [],
       "reviewCount": 0
     }
   ],
@@ -262,6 +186,6 @@
     }
   ],
   "newCount": 1,
-  "reviewCount": 1,
-  "latestAnnouncement": "2026-11-24"
+  "reviewCount": 0,
+  "latestAnnouncement": "2026-12-03"
 }

@@ -1,8 +1,8 @@
 window.L2D_SKINS_DATA = {
   "schemaVersion": 2,
-  "version": "20261128T102348495Z-9d06b4b1c97f",
+  "version": "20261203T003118003Z-5696c1a3fc72",
   "updatedTo": "2026-11-24",
-  "checkedAt": "2026-11-28T10:23:48.495Z",
+  "checkedAt": "2026-12-03T00:31:18.003Z",
   "skins": [
     {
       "id": "azl-3952c66d501a9c8b",
@@ -4385,7 +4385,28 @@ window.L2D_SKINS_DATA = {
       "wikiImage": "File:莫洛托夫换装.jpg",
       "artworkSha256": "78755b26794079ad060430edbe691363efe8b8ae94d72e59ad5dd29dcae27968",
       "artworkBytes": 922345
+    },
+    {
+      "id": "azl-32caea7c03ac867f",
+      "character": "那不勒斯",
+      "name": "误入纯白迷途",
+      "variant": "换装2",
+      "type": "L2D",
+      "releaseDate": "2026-11-19",
+      "artworkPath": "assets/skins/azl-32caea7c03ac867f.jpg",
+      "guidePath": null,
+      "artworkSource": "https://patchwiki.biligame.com/images/blhx/8/87/56lfybx8ynmnm32ri6yo7d27jomazuf.jpg",
+      "guideSource": null,
+      "guideConfirmed": false,
+      "announcementSource": "https://game.bilibili.com/blhx/news/#news_detail_id=18607",
+      "announcementApi": "https://api.biligame.com/news/18607",
+      "announcementBodySha256": "a44e483dc1708df0505655e4071bd6a4eb150a777a511135c26ccc2bf543dc90",
+      "announcedCharacter": "那不勒斯",
+      "wikiSource": "https://wiki.biligame.com/blhx/%E6%A8%A1%E5%9D%97%3AClothList%2Fjson",
+      "wikiImage": "File:那不勒斯换装2.jpg",
+      "artworkSha256": "a9371a6364236b222ed7c6cc810089908d414febf3d97817f230829c3572e460",
+      "artworkBytes": 715125
     }
   ],
-  "reviewCount": 1
+  "reviewCount": 0
 };
