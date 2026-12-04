@@ -1,7 +1,7 @@
 {
   "status": "success",
-  "checkedAt": "2026-11-18T10:07:40.627Z",
-  "since": "2026-10-04",
+  "checkedAt": "2026-12-03T00:31:18.003Z",
+  "since": "2026-11-19",
   "sources": [
     {
       "name": "碧蓝航线官网公告列表",
@@ -27,144 +27,109 @@
       "name": "模块:ClothList/json",
       "url": "https://wiki.biligame.com/blhx/%E6%A8%A1%E5%9D%97%3AClothList%2Fjson",
       "apiUrl": "https://wiki.biligame.com/blhx/api.php?format=json&formatversion=2&action=query&prop=revisions&rvprop=ids%7Ctimestamp%7Ccontent&rvslots=main&redirects=1&titles=%E6%A8%A1%E5%9D%97%3AClothList%2Fjson",
-      "revisionId": 422017,
-      "revisionTimestamp": "2026-11-14T09:56:37Z",
-      "bodySha256": "54f7a4c47081cd055da758fa7624f0e9340966a3b0c75ec12723ba3908ec9ede"
+      "revisionId": 424222,
+      "revisionTimestamp": "2026-11-25T15:35:10Z",
+      "bodySha256": "ff6ed5ad00b15b49c3666dbf29c5e9552ac7c21df0514dafb7e9a76022fe3343"
     }
   ],
   "announcements": [
     {
-      "id": 18436,
-      "title": "2026维护公告（2026年10月8日10:00）",
-      "date": "2026-10-08",
-      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18436",
-      "apiUrl": "https://api.biligame.com/news/18436",
-      "bodySha256": "c2a9484207d13f9c3891498372b13eb62d6f2913ae72c1928248d44e54fe56fb",
-      "bodyCharacters": 2050,
-      "newSkins": [],
-      "returningSkins": [
-        {
-          "announcedCharacter": "匹兹堡",
-          "name": "斟酒女郎的赌局",
-          "type": "L2D",
-          "releaseDate": "2026-10-08",
-          "kind": "returning",
-          "announcementDate": "2026-10-08",
-          "announcementId": 18436,
-          "announcementTitle": "2026维护公告（2026年10月8日10:00）",
-          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18436",
-          "evidence": "匹兹堡-「斟酒女郎的赌局」【Live2D】"
-        },
-        {
-          "announcedCharacter": "腓德雷卡大帝",
-          "name": "相会于盛夏之夜",
-          "type": "L2D",
-          "releaseDate": "2026-10-08",
-          "kind": "returning",
-          "announcementDate": "2026-10-08",
-          "announcementId": 18436,
-          "announcementTitle": "2026维护公告（2026年10月8日10:00）",
-          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18436",
-          "evidence": "腓德雷卡大帝-「相会于盛夏之夜」【Live2D】"
-        },
-        {
-          "announcedCharacter": "伴尔维",
-          "name": "清凉的甜蜜滋味",
-          "type": "L2D",
-          "releaseDate": "2026-10-08",
-          "kind": "returning",
-          "announcementDate": "2026-10-08",
-          "announcementId": 18436,
-          "announcementTitle": "2026维护公告（2026年10月8日10:00）",
-          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18436",
-          "evidence": "伴尔维-「清凉的甜蜜滋味」【Live2D】"
-        }
-      ],
-      "acceptedIds": [],
-      "reviewCount": 0
-    },
-    {
-      "id": 18457,
-      "title": "2026维护公告（2026年10月15日10:00）",
-      "date": "2026-10-15",
-      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18457",
-      "apiUrl": "https://api.biligame.com/news/18457",
-      "bodySha256": "88fc043cc20e0094b62abe40ed4364a75f14d50ab4e9378f4562523e94170305",
-      "bodyCharacters": 2319,
-      "newSkins": [],
-      "returningSkins": [
-        {
-          "announcedCharacter": "鳂",
-          "name": "愿望为“爱”",
-          "type": "L2D",
-          "releaseDate": "2026-10-15",
-          "kind": "returning",
-          "announcementDate": "2026-10-15",
-          "announcementId": 18457,
-          "announcementTitle": "2026维护公告（2026年10月15日10:00）",
-          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18457",
-          "evidence": "鳂-「愿望为“爱”」【Live2D】"
-        },
-        {
-          "announcedCharacter": "珍珠号",
-          "name": "魔堡中的堕天使",
-          "type": "L2D+",
-          "releaseDate": "2026-10-19",
-          "kind": "returning",
-          "announcementDate": "2026-10-15",
-          "announcementId": 18457,
-          "announcementTitle": "2026维护公告（2026年10月15日10:00）",
-          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18457",
-          "evidence": "珍珠号-「魔堡中的堕天使」【Live2D+】"
-        },
-        {
-          "announcedCharacter": "安妮女王复仇号",
-          "name": "隐秘之拥的呼唤",
-          "type": "L2D",
-          "releaseDate": "2026-10-19",
-          "kind": "returning",
-          "announcementDate": "2026-10-15",
-          "announcementId": 18457,
-          "announcementTitle": "2026维护公告（2026年10月15日10:00）",
-          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18457",
-          "evidence": "安妮女王复仇号-「隐秘之拥的呼唤」【Live2D】"
-        }
-      ],
-      "acceptedIds": [],
-      "reviewCount": 0
-    },
-    {
-      "id": 18495,
-      "title": "2026维护公告（2026年10月22日10:00）",
-      "date": "2026-10-22",
-      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18495",
-      "apiUrl": "https://api.biligame.com/news/18495",
-      "bodySha256": "3f360731ad0cbd3585d250d99c4bb551cb60db9e5c4217ea2fd6ce16147274a0",
-      "bodyCharacters": 4141,
+      "id": 18607,
+      "title": "2026维护公告（2026年11月19日10:00）",
+      "date": "2026-11-19",
+      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18607",
+      "apiUrl": "https://api.biligame.com/news/18607",
+      "bodySha256": "a44e483dc1708df0505655e4071bd6a4eb150a777a511135c26ccc2bf543dc90",
+      "bodyCharacters": 2624,
       "newSkins": [
         {
-          "announcedCharacter": "水星号",
-          "name": "天使降临之日",
-          "type": "L2D+",
-          "releaseDate": "2026-10-22",
+          "announcedCharacter": "那不勒斯",
+          "name": "误入纯白迷途",
+          "type": "L2D",
+          "releaseDate": "2026-11-19",
           "kind": "new",
-          "announcementDate": "2026-10-22",
-          "announcementId": 18495,
-          "announcementTitle": "2026维护公告（2026年10月22日10:00）",
-          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18495",
-          "evidence": "水星号-「天使降临之日」【Live2D+】"
+          "announcementDate": "2026-11-19",
+          "announcementId": 18607,
+          "announcementTitle": "2026维护公告（2026年11月19日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18607",
+          "evidence": "那不勒斯-「误入纯白迷途」【Live2D】"
+        }
+      ],
+      "returningSkins": [
+        {
+          "announcedCharacter": "鹫",
+          "name": "丝竹喧阗",
+          "type": "L2D",
+          "releaseDate": "2026-11-19",
+          "kind": "returning",
+          "announcementDate": "2026-11-19",
+          "announcementId": 18607,
+          "announcementTitle": "2026维护公告（2026年11月19日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18607",
+          "evidence": "鹫-「丝竹喧阗」【Live2D】"
         },
         {
-          "announcedCharacter": "塞利米耶号",
-          "name": "自投罗网的预言家？",
+          "announcedCharacter": "㭴",
+          "name": "花绽之乐章",
+          "type": "L2D",
+          "releaseDate": "2026-11-19",
+          "kind": "returning",
+          "announcementDate": "2026-11-19",
+          "announcementId": 18607,
+          "announcementTitle": "2026维护公告（2026年11月19日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18607",
+          "evidence": "㭴-「花绽之乐章」【Live2D】"
+        },
+        {
+          "announcedCharacter": "猃",
+          "name": "嬉水碧海",
+          "type": "L2D",
+          "releaseDate": "2026-11-19",
+          "kind": "returning",
+          "announcementDate": "2026-11-19",
+          "announcementId": 18607,
+          "announcementTitle": "2026维护公告（2026年11月19日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18607",
+          "evidence": "猃-「嬉水碧海」【Live2D】"
+        },
+        {
+          "announcedCharacter": "檚",
+          "name": "八月恋夏",
+          "type": "L2D",
+          "releaseDate": "2026-11-19",
+          "kind": "returning",
+          "announcementDate": "2026-11-19",
+          "announcementId": 18607,
+          "announcementTitle": "2026维护公告（2026年11月19日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18607",
+          "evidence": "檚-「八月恋夏」【Live2D】"
+        }
+      ],
+      "acceptedIds": [
+        "azl-32caea7c03ac867f"
+      ],
+      "reviewCount": 0
+    },
+    {
+      "id": 18631,
+      "title": "2026维护公告（2026年11月24日10:00）",
+      "date": "2026-11-24",
+      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18631",
+      "apiUrl": "https://api.biligame.com/news/18631",
+      "bodySha256": "6bf830fdde283a16102bc2ae747241e61c985087bbb5d807a67d672d1e5c54f9",
+      "bodyCharacters": 3982,
+      "newSkins": [
+        {
+          "announcedCharacter": "莫洛托夫",
+          "name": "水上微醺",
           "type": "L2D+",
-          "releaseDate": "2026-10-22",
+          "releaseDate": "2026-11-24",
           "kind": "new",
-          "announcementDate": "2026-10-22",
-          "announcementId": 18495,
-          "announcementTitle": "2026维护公告（2026年10月22日10:00）",
-          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18495",
-          "evidence": "塞利米耶号-「自投罗网的预言家？」【Live2D+】"
+          "announcementDate": "2026-11-24",
+          "announcementId": 18631,
+          "announcementTitle": "2026维护公告（2026年11月24日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18631",
+          "evidence": "莫洛托夫-「水上微醺」【Live2D+】"
         }
       ],
       "returningSkins": [],
@@ -172,34 +137,55 @@
       "reviewCount": 0
     },
     {
-      "id": 18549,
-      "title": "2026维护公告（2026年11月5日10:00）",
-      "date": "2026-11-05",
-      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18549",
-      "apiUrl": "https://api.biligame.com/news/18549",
-      "bodySha256": "f1deeeda763b989616e1f3356bd7623e998df28051f0858f14490d8b8d3e7d61",
-      "bodyCharacters": 2096,
+      "id": 18663,
+      "title": "2026维护公告（2026年12月3日10:00）",
+      "date": "2026-12-03",
+      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18663",
+      "apiUrl": "https://api.biligame.com/news/18663",
+      "bodySha256": "947352680bae0cd21090fb34f083ee31f2eacbd69ce09ba21f03aff5c69dc18d",
+      "bodyCharacters": 2719,
       "newSkins": [],
-      "returningSkins": [],
-      "acceptedIds": [],
-      "reviewCount": 0
-    },
-    {
-      "id": 18574,
-      "title": "2026维护公告（2026年11月12日10:00）",
-      "date": "2026-11-12",
-      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18574",
-      "apiUrl": "https://api.biligame.com/news/18574",
-      "bodySha256": "2f8811a024b9123233091ffe6bf678f8d9eb58972fa1d7802236ed05c1363309",
-      "bodyCharacters": 1491,
-      "newSkins": [],
-      "returningSkins": [],
+      "returningSkins": [
+        {
+          "announcedCharacter": "鳐（航空母舰）",
+          "name": "落于王座之花",
+          "type": "L2D",
+          "releaseDate": "2026-12-03",
+          "kind": "returning",
+          "announcementDate": "2026-12-03",
+          "announcementId": 18663,
+          "announcementTitle": "2026维护公告（2026年12月3日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18663",
+          "evidence": "鳐（航空母舰）-「落于王座之花」【Live2D】"
+        },
+        {
+          "announcedCharacter": "獭",
+          "name": "不会消失的换装魔法",
+          "type": "L2D",
+          "releaseDate": "2026-12-03",
+          "kind": "returning",
+          "announcementDate": "2026-12-03",
+          "announcementId": 18663,
+          "announcementTitle": "2026维护公告（2026年12月3日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18663",
+          "evidence": "獭-「不会消失的换装魔法」【Live2D】"
+        }
+      ],
       "acceptedIds": [],
       "reviewCount": 0
     }
   ],
-  "warnings": [],
-  "newCount": 0,
+  "warnings": [
+    {
+      "id": "azl-32caea7c03ac867f",
+      "reason": "WIKI_TYPE_DIFFERS_FROM_OFFICIAL",
+      "officialType": "L2D",
+      "wikiType": "L2D+",
+      "officialSource": "https://game.bilibili.com/blhx/news/#news_detail_id=18607",
+      "wikiSource": "https://wiki.biligame.com/blhx/%E6%A8%A1%E5%9D%97%3AClothList%2Fjson"
+    }
+  ],
+  "newCount": 1,
   "reviewCount": 0,
-  "latestAnnouncement": "2026-11-12"
+  "latestAnnouncement": "2026-12-03"
 }

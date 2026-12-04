@@ -44,6 +44,11 @@ test('a skin verified on this computer opens in the full release only, and shipp
 });
 
 test('pending skins: review only, newest first, skip verified and recent attempts, keep a limit', () => {
+  // The shipped catalog may itself hold skins still awaiting review (a fresh update the site has not listed yet);
+  // leave those out so the test only sees the skins it adds.
+  const realPending = new Set(auto.pendingSkins(catalog, batch.batchFrom(catalog, batch.fullRelease).availability, { schemaVersion: 1, records: [], attempts: {} }, { limit: Infinity }).map(s => s.id));
+  const settled = { ...catalog, skins: catalog.skins.filter(s => !realPending.has(s.id)) };
+  const withSynced = { ...settled, skins: [...settled.skins, synced] };
   const availability = batch.batchFrom(withSynced, batch.fullRelease).availability;
   const store = { schemaVersion: 1, records: [], attempts: {} };
   assert.deepEqual(auto.pendingSkins(withSynced, availability, store).map(s => s.id), [synced.id]);
@@ -53,8 +58,11 @@ test('pending skins: review only, newest first, skip verified and recent attempt
   assert.equal(auto.pendingSkins(withSynced, availability, store, { now: now + 4 * 86400000 }).length, 1);
   auto.applyResult(store, synced, { ships: ['测试舰'], candidates: [found('9999901')] });
   assert.equal(auto.pendingSkins(withSynced, availability, store, { now: now + 9 * 86400000 }).length, 0);
-  const many = { ...catalog, skins: [...catalog.skins, ...Array.from({ length: 30 }, (_, i) => ({ ...synced, id: `azl-${String(i).padStart(16, '0')}`, name: `换装${i}` }))] };
-  assert.equal(auto.pendingSkins(many, batch.batchFrom(many, batch.fullRelease).availability, { schemaVersion: 1, records: [], attempts: {} }).length, 20);
+  const many = { ...settled, skins: [...settled.skins, ...Array.from({ length: 30 }, (_, i) => ({ ...synced, id: `azl-${String(i).padStart(16, '0')}`, name: `换装${i}` }))] };
+  const top = auto.pendingSkins(many, batch.batchFrom(many, batch.fullRelease).availability, { schemaVersion: 1, records: [], attempts: {} });
+  assert.equal(top.length, 20);
+  const dated = { ...settled, skins: [...settled.skins, { ...synced, id: 'azl-00000000000000a1', name: '旧换装', releaseDate: '2026-01-01' }, synced] };
+  assert.deepEqual(auto.pendingSkins(dated, batch.batchFrom(dated, batch.fullRelease).availability, { schemaVersion: 1, records: [], attempts: {} }).map(s => s.id), [synced.id, 'azl-00000000000000a1']);
 });
 
 test('the local store survives a restart and an unreadable file is set aside, not trusted', () => {
