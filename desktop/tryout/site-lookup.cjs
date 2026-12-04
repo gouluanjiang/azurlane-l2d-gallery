@@ -30,6 +30,10 @@ async function lookupInPage(query) {
       .replace(/[～〜]/g, '~')
       .toLowerCase();
   const label = () => document.querySelector('.model-settings-inline')?.textContent.trim() || '';
+  // Costume tiles: `.ship-skin-tile` with the name in `title` until 2026-12; since then
+  // `.resource-costume-tile` with the name in <strong> and the Live2D tag last.
+  const TILE = '.ship-skin-tile, .resource-costume-tile';
+  const tileName = tile => tile.getAttribute('title') || tile.querySelector('strong')?.textContent || '';
   async function until(check, ms) {
     const end = Date.now() + ms;
     while (Date.now() < end) {
@@ -70,10 +74,9 @@ async function lookupInPage(query) {
     )[shipIndex];
     if (!ship) break;
     if (ship.getAttribute('aria-expanded') !== 'true') ship.click();
-    await until(() => (document.querySelector('.ship-skin-tile') ? true : null), 5000);
+    await until(() => (document.querySelector(TILE) ? true : null), 5000);
     await sleep(300);
-    const tiles = () =>
-      [...document.querySelectorAll('.ship-skin-tile')].filter(t => norm(t.getAttribute('title')) === norm(query.name));
+    const tiles = () => [...document.querySelectorAll(TILE)].filter(t => norm(tileName(t)) === norm(query.name));
     const count = tiles().length;
     for (let i = 0; i < count; i++) {
       const tile = tiles()[i];
@@ -96,7 +99,7 @@ async function lookupInPage(query) {
           title: document.title
         });
       else out.candidates.push({ error: 'LABEL_NOT_SHOWN', tileTag: tag });
-      if (!document.querySelector('.ship-skin-tile')) {
+      if (!document.querySelector(TILE)) {
         await showList();
         const again = [...document.querySelector('nav[aria-label="舰船列表"]').querySelectorAll('button')].filter(
           b => /#\d+/.test(b.innerText) && b.innerText.split('\n')[0].trim().split(/\s+/)[0] === query.character

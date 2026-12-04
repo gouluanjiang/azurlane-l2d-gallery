@@ -9,7 +9,7 @@ const siteStatus = require('./site-status.cjs');
 const embeddedStyle = `
   .app-shell { --selection-panel-width: 238px !important; }
   .brand, .selection-panel-content, .skip-link { display: none !important; }
-  .sidebar { width: 238px !important; position: absolute !important; left: 0 !important; top: 0 !important; bottom: auto !important; height: calc(100vh - 16px) !important; margin: 8px !important; border: 0 !important; box-shadow: none !important; background: transparent !important; }
+  .sidebar { width: 254px !important; position: absolute !important; left: 8px !important; top: 8px !important; bottom: 8px !important; height: auto !important; margin: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; }
   .sidebar-body { min-height: 0 !important; flex: 1 !important; }
   .sidebar-panel-host { top: 0 !important; bottom: 0 !important; position: absolute !important; margin: 0 !important; display: flex !important; }
   .model-panel { font-size: 15px !important; padding: 10px !important; }
@@ -18,29 +18,30 @@ const embeddedStyle = `
   .model-panel .model-collapsible-content.open { max-height: none !important; }
   .model-panel { display: block !important; overflow: auto !important; }
   .share-skin-button, .favorite-skin-button { display: none !important; }
-  /* 2026-11 site layout: a shared header (game switcher) now overlays the compact
-     sidebar, so a click on the "动作" tab landed on the switcher and left the skin. */
-  .browser-shared-header { display: none !important; }
   .favorite-action-button, .model-floating-actions button[aria-label="分享当前皮肤"] { display: none !important; }
-  /* 2026-11 redesign: the site runs in its own dark mode (switched on once the model is ready);
-     these rules tint its panels to the program's navy and close the gap beside the action column. */
+  /* The site runs in its own dark mode (switched on once the model is ready); these rules tint its
+     panels to the program's navy. */
   html, body { background: #05080e !important; }
-  .browser-panel-frame { width: 254px !important; background: #0f1726 !important; border-color: #ffffff14 !important; border-radius: 14px !important; box-shadow: none !important; }
-  .browser-page-toolbar { left: 270px !important; background: #0f1726 !important; border-color: #ffffff14 !important; border-radius: 14px !important; box-shadow: none !important; }
-  .app-shell .model-workspace { left: 270px !important; border-radius: 14px !important; }
+  .browser-panel-frame { left: 8px !important; top: 8px !important; bottom: 8px !important; height: auto !important; width: 254px !important; background: #0f1726 !important; border-color: #ffffff14 !important; border-radius: 14px !important; box-shadow: none !important; }
   .model-panel { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+  /* 2026-12 redesign: a header (logo, site tools) runs across the top and a source rail down the
+     left. The rail, the logo and the skin card (it leads back to the ship list) are hidden, and the
+     header becomes the rounded toolbar right of the action column, as the old toolbar was. */
+  .browser-source-rail, .browser-header-rail-slot, .browser-header-brand, .browser-header-background, .model-settings-inline { display: none !important; }
+  .browser-shared-header { left: 270px !important; right: 8px !important; top: 8px !important; width: auto !important; height: 48px !important; background: #0f1726 !important; border: 1px solid #ffffff14 !important; border-radius: 14px !important; box-shadow: none !important; }
+  .app-shell .model-workspace { left: 270px !important; right: 8px !important; top: 64px !important; bottom: 8px !important; width: auto !important; height: auto !important; border-radius: 14px !important; overflow: hidden !important; }
 `;
 // Hides the site's left column (actions / parameters / parts) and gives its width to the model.
 const panelHiddenStyle = `
   .app-shell { --selection-panel-width: 0px !important; }
   .app-shell section.sidebar, .app-shell aside.sidebar, .browser-panel-frame { display: none !important; }
   .app-shell .model-workspace { left: 8px !important; }
-  .browser-page-toolbar { left: 8px !important; }
+  .browser-shared-header { left: 8px !important; }
 `;
 // Window maximized or full screen: hides the site's top row (background, full screen, theme,
 // language, settings) and gives its height to the model.
 const toolbarHiddenStyle = `
-  .browser-page-toolbar { display: none !important; }
+  .browser-shared-header { display: none !important; }
   .app-shell .model-workspace { top: 8px !important; }
 `;
 // Optional light sharpening of the model canvas (a 3x3 convolution). Chromium only resolves
