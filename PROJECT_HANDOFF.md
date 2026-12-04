@@ -337,7 +337,7 @@
    - 地址规则变了 → `desktop/tryout/samples.cjs` 的 `modelPaths` / `allowedModelUrl`。
    - 页面结构变了 → `desktop/tryout/model-view.cjs` 的 `embeddedStyle`、`panelHiddenStyle` 选择器（含深色配色与动作栏宽度那几条）、切换网站深色模式的按钮 `.browser-page-theme-toggle`，以及 `readiness.cjs` 的 `inspectScript`。
    - 站内搜索变了 → `desktop/tryout/site-lookup.cjs`。
-   - 修好后验证：`desktop/run-batch-tests.ps1 -StartRound <未用过的编号> -Batch 5 -Mode regression -OnlySkin azl-e6548902747dbc36`（瑟堡，有图解），再用 `-Mode portraits -OnlySkin azl-a17232397b1db5bb`（金鹿号，双形态、无图解）。轮次编号不能重复，已用到 42（见第 19 节）。
+   - 修好后验证：`desktop/run-batch-tests.ps1 -StartRound <未用过的编号> -Batch 5 -Mode regression -OnlySkin azl-e6548902747dbc36`（瑟堡，有图解），再用 `-Mode portraits -OnlySkin azl-a17232397b1db5bb`（金鹿号，双形态、无图解）。轮次编号不能重复，已用到 44（见第 19 节）。
 2. **自动收录失败**：看 Actions 日志；解析逻辑在 `scripts/lib/sources.mjs`（`parseWikiCatalog`、`parseAnnouncement`），先用 `tests/fixtures` 复现再改，`npm test` 通过后提 PR。
 3. **新皮肤一直试玩待核对**：人工在 l2d.su 找到对应皮肤后，往 `desktop/tryout/online-mapping-supplement.json` 加一条 `matched` 记录，写明 `onlineId` 与核对依据（先例：威严「突袭！黑暗基地！」701023）。
 4. **原图下载失败（图床换了）**：允许的图床在 `scripts/lib/transport.mjs` 的 `IMAGE_HOSTS`；`scripts/backfill-sources.mjs` 可按 SHA-1 重新把本地原图对应到 WIKI 文件。
@@ -419,3 +419,8 @@
 **试玩台可选"画面锐化"（2026-11-21，分支 `feature/tryout-sharpen`，用户要求做成开关）：** 用户觉得模型有点糊。实测（RTX 4060 笔记本、125% 缩放、窗口最大化）：l2d.su 的"全局渲染倍数"默认 1.5，画布本来就是屏幕像素的 1.875 倍，分辨率不缺；调到 2 只略清楚，帧率 76→70。在模型画布上加一层轻度 3×3 锐化（`feConvolveMatrix`，核 `0 -0.25 0 / -0.25 2 -0.25 / 0 -0.25 0`）清晰度提升最明显，帧率不变；中度（0.5）发丝边缘出白边，所以只给一档。用户问过是否内置 Magpie：不需要，试玩台本来按原生分辨率显示，Magpie 能带来的只是同类锐化滤镜，且作用于整个窗口、GPL-3.0 授权。实现：顶栏新增 ✦ 按钮（`#sharpen`，`player.js` 用 localStorage `l2d-sharpen` 记住，默认关）→ IPC `tryout:sharpen` → `model-view.cjs` 的 `setSharpen`：Chromium 的 CSS `filter: url()` 只认页面里的滤镜定义，所以开启时用 `executeJavaScript` 往页面加一个隐藏 `<svg>` 滤镜（`#l2d-gallery-sharpen`，用 DOM 方法创建），再通过和动作栏、工具栏共用的注入样式给 `.model-workspace .model-canvas canvas` 加 `filter`；换皮肤后在 `dom-ready` 重新应用。`batch-self-test.cjs` 在动作栏步骤后新增 `sharpen-toggle`：默认无滤镜、开启后有滤镜、关闭后恢复。试玩台第 39 轮（regression，16 步）、第 40 轮（portraits）通过，**轮次编号已用到 40**。README 试玩台一节补了"画面锐化"和最大化隐藏工具条的说明。
 
 **已回退的尝试：网站"网页全屏"时程序也全屏（2026-11-21，PR #28，未合并）：** 曾做过点 l2d.su 的"进入网页全屏"时让窗口 `setFullScreen`、隐藏试玩台顶栏的方案（识别页面上的 `.browser-page-fullscreen-exit` 按钮）。用户试用后觉得效果不好，要求回退，PR 已关闭。以后不要再按这个思路做，除非用户重新提出。该尝试用掉了试玩台第 41、42 轮，**轮次编号已用到 42**。
+
+**模拟真实使用后的两处优化（2026-11-21，分支 `feature/tryout-load-and-picker`）：** 用户要求在发版前像真实用户一样走一遍程序。图鉴首页、搜索（中文名、皮肤名片段）、无结果提示、筛选、试玩台、切换皮肤、返回与继续都正常；拼音和英文名搜不到，但中文用户用输入法输入中文即可，没有改。发现并修改两处：
+- **过期网页换地址太慢：** 打开安土「午夜的瑰色电梯」用了约 50 秒。诊断记录显示 l2d.su 的 CDN 返回了旧版网页，页面引用的脚本已不存在（控制台 "Failed to load module script"），程序要等 `stallMs`（30 秒）无进展才换到 `/cn/skins/` 地址。现在 `model-view.cjs` 在每次轮询时检查这条报错：页面还没挂载、本次还没换过地址时，立即清缓存并换地址（提示"在线页面已过期，正在换一个地址载入…"），`autoRetries` 记录 `staleScripts: true`。之后 CDN 恢复正常，无法再现，于是用 CDP 的 Fetch 拦截把首个地址的脚本改成返回 HTML 来模拟：0.9 秒即换地址，23 秒就绪（换地址时清了缓存，模型重新下载）；改动前同样情况约 32 秒才换。
+- **切换皮肤搜索后按回车：** 原来没反应。现在搜索框有内容时按回车直接玩第一个可玩的结果；输入法还在选字时（`isComposing`）不响应，空搜索框也不响应。
+试玩台第 43 轮（regression）、第 44 轮（portraits）通过；第 39–42 轮用在锐化分支（PR #27）和已关闭的网页全屏尝试（PR #28）。**轮次编号已用到 44**。
