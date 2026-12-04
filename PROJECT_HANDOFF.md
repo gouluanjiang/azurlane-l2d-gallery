@@ -337,7 +337,7 @@
    - 地址规则变了 → `desktop/tryout/samples.cjs` 的 `modelPaths` / `allowedModelUrl`。
    - 页面结构变了 → `desktop/tryout/model-view.cjs` 的 `embeddedStyle`、`panelHiddenStyle` 选择器（含深色配色与动作栏宽度那几条）、切换网站深色模式的按钮 `.browser-page-theme-toggle`，以及 `readiness.cjs` 的 `inspectScript`。
    - 站内搜索变了 → `desktop/tryout/site-lookup.cjs`。
-   - 修好后验证：`desktop/run-batch-tests.ps1 -StartRound <未用过的编号> -Batch 5 -Mode regression -OnlySkin azl-e6548902747dbc36`（瑟堡，有图解），再用 `-Mode portraits -OnlySkin azl-a17232397b1db5bb`（金鹿号，双形态、无图解）。轮次编号不能重复，已用到 44（见第 19 节）。
+   - 修好后验证：`desktop/run-batch-tests.ps1 -StartRound <未用过的编号> -Batch 5 -Mode regression -OnlySkin azl-e6548902747dbc36`（瑟堡，有图解），再用 `-Mode portraits -OnlySkin azl-a17232397b1db5bb`（金鹿号，双形态、无图解）。轮次编号不能重复，已用到 49（见第 19 节）。
 2. **自动收录失败**：看 Actions 日志；解析逻辑在 `scripts/lib/sources.mjs`（`parseWikiCatalog`、`parseAnnouncement`），先用 `tests/fixtures` 复现再改，`npm test` 通过后提 PR。
 3. **新皮肤一直试玩待核对**：人工在 l2d.su 找到对应皮肤后，往 `desktop/tryout/online-mapping-supplement.json` 加一条 `matched` 记录，写明 `onlineId` 与核对依据（先例：威严「突袭！黑暗基地！」701023）。
 4. **原图下载失败（图床换了）**：允许的图床在 `scripts/lib/transport.mjs` 的 `IMAGE_HOSTS`；`scripts/backfill-sources.mjs` 可按 SHA-1 重新把本地原图对应到 WIKI 文件。
@@ -428,3 +428,9 @@
 **新皮肤自动核对一直“l2d.su 页面未就绪”（2026-12-04，PR #31）：** 用户发现 l2d.su 已上线那不勒斯「误入纯白迷途」，图鉴里却一直待核对。原因：`auto-verify.cjs` 的隐藏窗口（分区 `persist:l2d-auto-verify`）缓存了 l2d.su 改版前的旧页面，旧页面引用的脚本已删除（控制台 "Failed to load module script"），页面不挂载，等 28 秒后报“未就绪”；试玩台的 `model-view.cjs` 早有同类处理，自动核对没有。修法：`open()` 监听这条报错，出现就停止等待，清这个分区的缓存，改开 `alternateModelUrl` 给出的 `/cn/skins/818011/` 再等一次。复制本机旧缓存复现：原代码失败，修改后 19 秒核对完两款；那不勒斯匹配（在线 ID 699022，网站标 Live2D+），莫洛托夫「水上微醺」l2d.su 上暂无此舰船（站内搜“莫洛托夫”“Molotov”无结果），继续待核对，3 天后自动重试。用户本机的 `.desktop-data/tryout-auto-verify.json` 已手工补入那不勒斯这条核对结果（原文件备份为 `.bak-20261204`）。
 
 **1.8.3 发布（2026-12-04）：** 包含画面锐化开关（PR #27）、过期网页立即换地址与切换皮肤回车直接玩（PR #29）、自动核对修复（PR #31）。README 截图仍引用 1.8.1 发行页附件，顶栏多了一个 ✦ 按钮，其余界面没有可见变化，没有重拍。
+
+**l2d.su 改版（2026-12-04 傍晚，分支 `fix/site-lookup-costume-tiles`）：** 用户告知莫洛托夫「水上微醺」已在 l2d.su 上线，但自动核对报"有这艘舰船，但没有同名皮肤"，连之前已匹配的那不勒斯也一样。l2d.su 当天改版，影响三处：
+- **站内查找**：舰船展开后的换装格子从 `.ship-skin-tile`（名字在 `title`）改为 `.resource-costume-tile`（名字在 `<strong>`，Live2D / Live2D+ 标签在最后）。`site-lookup.cjs` 两种都认。修好后两款都匹配：莫洛托夫 702131、那不勒斯 699022（均为 Live2D+）。舰船列表、搜索框、`.model-settings-inline` 标签没变。
+- **试玩台布局**：网站把原来的工具栏 `.browser-page-toolbar` 并进了顶部通栏 `.browser-shared-header`（左边是 Logo，右边是背景、语言、主题、设置、Ko-fi、账号、网页全屏），左边新增一列图标 `nav.browser-source-rail`，动作面板上方多了当前皮肤卡片（`.model-settings-inline`，点它会回到舰船列表）。`.browser-panel-frame` 只是面板底框，`section.sidebar` 与它是并列的。`embeddedStyle` 改为：隐藏图标列、Logo、`.browser-header-background` 和皮肤卡片；面板底框和 `section.sidebar` 固定在左边 8 px、宽 254 px；顶部通栏改成动作栏右侧的圆角工具栏（left 270、top 8、高 48），模型区从 top 64 开始。`panelHiddenStyle`、`toolbarHiddenStyle` 里的 `.browser-page-toolbar` 换成 `.browser-shared-header`。效果与改版前一致（对照第 43 轮和第 48 轮的 `skin-818011-model.png`）。
+- **隔离检查**：l2d.su 现在自己定义了一个浏览器端的 `window.require`（混淆过的小函数，只用来返回 `window.PIXI`），不加载任何本程序代码的普通窗口里也有。`batch-self-test.cjs` 原来断言 `typeof window.require === 'undefined'`，改为检查 Node 确实拿不到：`window.process` 不存在，`require('fs')` 拿不到 `readFileSync`。`sandbox: true`、`nodeIntegration: false` 的检查保留。
+试玩台第 45 轮（改前，Node 检查失败）、第 46、47 轮（只改了查找和检查，布局仍错乱）、第 48 轮（regression）、第 49 轮（portraits）通过，**轮次编号已用到 49**。注意：1.8.3（同日稍早发布）的试玩台布局在改版后的网站上是错乱的。

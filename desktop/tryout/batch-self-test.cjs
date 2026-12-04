@@ -511,10 +511,14 @@ async function run({ window, tryout, libraryRoot, testRound, errors }) {
       const prefs = tryout.model.contents.getLastWebPreferences();
       assert.equal(prefs.sandbox, true);
       assert.equal(prefs.nodeIntegration, false);
-      assert.deepEqual(await remote('({require:typeof window.require,notes:typeof window.l2dTryout})'), {
-        require: 'undefined',
-        notes: 'undefined'
-      });
+      // Since 2026-12 l2d.su defines its own browser-side window.require (it hands out PIXI), so
+      // check that Node itself is unreachable rather than that the name is unused.
+      assert.deepEqual(
+        await remote(
+          "({process:typeof window.process,fs:(()=>{try{return typeof window.require?.('fs')?.readFileSync==='function'?'node':'none'}catch{return 'none'}})(),notes:typeof window.l2dTryout})"
+        ),
+        { process: 'undefined', fs: 'none', notes: 'undefined' }
+      );
       step('skin-verified', load);
     }
     if (deep) {
