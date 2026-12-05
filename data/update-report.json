@@ -1,7 +1,7 @@
 {
   "status": "success",
-  "checkedAt": "2026-12-03T00:31:18.003Z",
-  "since": "2026-11-19",
+  "checkedAt": "2026-12-05T10:40:04.949Z",
+  "since": "2026-10-21",
   "sources": [
     {
       "name": "碧蓝航线官网公告列表",
@@ -33,6 +33,70 @@
     }
   ],
   "announcements": [
+    {
+      "id": 18495,
+      "title": "2026维护公告（2026年10月22日10:00）",
+      "date": "2026-10-22",
+      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18495",
+      "apiUrl": "https://api.biligame.com/news/18495",
+      "bodySha256": "3f360731ad0cbd3585d250d99c4bb551cb60db9e5c4217ea2fd6ce16147274a0",
+      "bodyCharacters": 4141,
+      "newSkins": [
+        {
+          "announcedCharacter": "水星号",
+          "name": "天使降临之日",
+          "type": "L2D+",
+          "releaseDate": "2026-10-22",
+          "kind": "new",
+          "announcementDate": "2026-10-22",
+          "announcementId": 18495,
+          "announcementTitle": "2026维护公告（2026年10月22日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18495",
+          "evidence": "水星号-「天使降临之日」【Live2D+】"
+        },
+        {
+          "announcedCharacter": "塞利米耶号",
+          "name": "自投罗网的预言家？",
+          "type": "L2D+",
+          "releaseDate": "2026-10-22",
+          "kind": "new",
+          "announcementDate": "2026-10-22",
+          "announcementId": 18495,
+          "announcementTitle": "2026维护公告（2026年10月22日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18495",
+          "evidence": "塞利米耶号-「自投罗网的预言家？」【Live2D+】"
+        }
+      ],
+      "returningSkins": [],
+      "acceptedIds": [],
+      "reviewCount": 0
+    },
+    {
+      "id": 18549,
+      "title": "2026维护公告（2026年11月5日10:00）",
+      "date": "2026-11-05",
+      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18549",
+      "apiUrl": "https://api.biligame.com/news/18549",
+      "bodySha256": "f1deeeda763b989616e1f3356bd7623e998df28051f0858f14490d8b8d3e7d61",
+      "bodyCharacters": 2096,
+      "newSkins": [],
+      "returningSkins": [],
+      "acceptedIds": [],
+      "reviewCount": 0
+    },
+    {
+      "id": 18574,
+      "title": "2026维护公告（2026年11月12日10:00）",
+      "date": "2026-11-12",
+      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18574",
+      "apiUrl": "https://api.biligame.com/news/18574",
+      "bodySha256": "2f8811a024b9123233091ffe6bf678f8d9eb58972fa1d7802236ed05c1363309",
+      "bodyCharacters": 1491,
+      "newSkins": [],
+      "returningSkins": [],
+      "acceptedIds": [],
+      "reviewCount": 0
+    },
     {
       "id": 18607,
       "title": "2026维护公告（2026年11月19日10:00）",
@@ -105,9 +169,7 @@
           "evidence": "檚-「八月恋夏」【Live2D】"
         }
       ],
-      "acceptedIds": [
-        "azl-32caea7c03ac867f"
-      ],
+      "acceptedIds": [],
       "reviewCount": 0
     },
     {
@@ -175,17 +237,8 @@
       "reviewCount": 0
     }
   ],
-  "warnings": [
-    {
-      "id": "azl-32caea7c03ac867f",
-      "reason": "WIKI_TYPE_DIFFERS_FROM_OFFICIAL",
-      "officialType": "L2D",
-      "wikiType": "L2D+",
-      "officialSource": "https://game.bilibili.com/blhx/news/#news_detail_id=18607",
-      "wikiSource": "https://wiki.biligame.com/blhx/%E6%A8%A1%E5%9D%97%3AClothList%2Fjson"
-    }
-  ],
-  "newCount": 1,
+  "warnings": [],
+  "newCount": 0,
   "reviewCount": 0,
   "latestAnnouncement": "2026-12-03"
 }
