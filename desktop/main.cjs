@@ -17,6 +17,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { externalUrl, localResource, thumbnailSource } = require('./policy.cjs');
 const { ThumbCache } = require('./thumbs.cjs');
+const { Thumbnailer } = require('./thumbnailer.cjs');
 const { FavoritesStore } = require('./favorites.cjs');
 const releaseCheck = require('./release-check.cjs');
 const argument = name => {
@@ -361,10 +362,17 @@ else {
       session.defaultSession.setPermissionCheckHandler(
         (_wc, permission, origin) => permission === 'clipboard-sanitized-write' && origin.startsWith('l2d://gallery')
       );
+      // Thumbnails are made in a hidden page (desktop/thumbnailer.cjs) so decoding never holds the
+      // main process; nativeImage is only the fallback. Created with the window below.
+      let thumbnailer = null;
+      const nativeResize = (file, width) => {
+        const image = nativeImage.createFromPath(file);
+        return image.isEmpty() ? null : image.resize({ width, quality: 'best' }).toJPEG(86);
+      };
       const thumbs = new ThumbCache(libraryRoot, {
         resize: async (file, width) => {
-          const image = nativeImage.createFromPath(file);
-          return image.isEmpty() ? null : image.resize({ width, quality: 'best' }).toJPEG(86);
+          if (!thumbnailer) return nativeResize(file, width);
+          return thumbnailer.resize(file, width).catch(() => nativeResize(file, width));
         }
       });
       protocol.handle('l2d', async request => {
@@ -425,6 +433,7 @@ else {
           spellcheck: false
         }
       });
+      thumbnailer = new Thumbnailer({ BrowserWindow, ipcMain, libraryRoot, parent: window });
       const errors = [];
       // The page title carries the catalog date; the window keeps the program's name.
       window.on('page-title-updated', event => event.preventDefault());

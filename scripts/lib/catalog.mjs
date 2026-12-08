@@ -60,9 +60,12 @@ function inside(parent, child) {
 
 /** Synchronous validation. Metadata-only by default. With checkFiles=true,
  * rootDir is required; every local file and optional size/hash is verified.
+ * knownFile(path, sha256, bytes, absolutePath) may vouch that a file already
+ * passed this same hash check and is unchanged since; its contents are then not
+ * read again. Location, type and size are still checked.
  * Returns counts/date bounds or throws CatalogValidationError with errors[].
  */
-export function validateCatalog(catalog, { rootDir, checkFiles = false } = {}) {
+export function validateCatalog(catalog, { rootDir, checkFiles = false, knownFile = null } = {}) {
   const errors = [];
   if (!isRecord(catalog)) throw new CatalogValidationError(['catalog must be an object']);
   if (catalog.schemaVersion !== SCHEMA_VERSION) errors.push('schemaVersion must be 2');
@@ -134,7 +137,7 @@ export function validateCatalog(catalog, { rootDir, checkFiles = false } = {}) {
         const file = statSync(absolute);
         if (!file.isFile() || file.size === 0) { errors.push(`${label}.${kind}Path is not a nonempty file: ${value}`); continue; }
         if (bytes !== undefined && file.size !== bytes) errors.push(`${label}.${kind}Bytes does not match file size: ${value}`);
-        if (hash !== undefined && createHash('sha256').update(readFileSync(absolute)).digest('hex') !== hash) errors.push(`${label}.${kind}Sha256 does not match file contents: ${value}`);
+        if (hash !== undefined && !knownFile?.(value, hash, bytes, absolute) && createHash('sha256').update(readFileSync(absolute)).digest('hex') !== hash) errors.push(`${label}.${kind}Sha256 does not match file contents: ${value}`);
       } catch (error) { errors.push(`${label}.${kind}Path cannot be read: ${value} (${error.code || error.message})`); }
     }
   }

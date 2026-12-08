@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { syncBuiltinESMExports } from 'node:module';
 import { syncCatalog, rollbackLast, acquireLock, safePath } from '../scripts/lib/sync-engine.mjs';
 import { stableSkinId, serializeCatalog, validateCatalog } from '../scripts/lib/catalog.mjs';
 import { sha256, fetchImage, allowedImageUrl } from '../scripts/lib/transport.mjs';
@@ -132,4 +133,25 @@ test('a fresh install fetches the newest artworks first and no guides',async t=>
   // Guide records stay in the catalog, but their files are neither downloaded nor required.
   assert.deepEqual(fs.readdirSync(path.join(x.rootDir,'assets/guides')),[]);
   assert.equal(validateCatalog(fresh,{rootDir:x.rootDir,checkFiles:true}).guideCount,2);
+});
+test('an update reads each existing image once instead of again in the final file check',async t=>{
+  const x=setup(t), artwork=path.join(x.rootDir,x.current.skins[0].artworkPath), read=fs.readFileSync; let reads=0;
+  fs.readFileSync=(file,...rest)=>{ if(path.resolve(String(file))===artwork) reads++; return read(file,...rest); };
+  syncBuiltinESMExports();
+  t.after(()=>{ fs.readFileSync=read; syncBuiltinESMExports(); });
+  const result=await syncCatalog({rootDir:x.rootDir,nextCatalog:x.next,fetchImpl:fetchOk});
+  assert.equal(result.status,'updated'); assert.equal(reads,1);
+});
+test('repeat sync skips re-reading images already verified, but a changed image is checked again',async t=>{
+  const x=setup(t); await syncCatalog({rootDir:x.rootDir,nextCatalog:x.next,fetchImpl:fetchOk});
+  const artwork=path.join(x.rootDir,x.next.skins[0].artworkPath), read=fs.readFileSync; let reads=0;
+  fs.readFileSync=(file,...rest)=>{ if(path.resolve(String(file))===artwork) reads++; return read(file,...rest); };
+  t.after(()=>{ fs.readFileSync=read; });
+  // The first repeat may still check the image once (it was verified before the record existed).
+  await syncCatalog({rootDir:x.rootDir,nextCatalog:x.next,fetchImpl:fetchOk}); reads=0;
+  const repeat=await syncCatalog({rootDir:x.rootDir,nextCatalog:x.next,fetchImpl:fetchOk});
+  assert.equal(repeat.status,'unchanged'); assert.equal(reads,0);
+  const damaged=Buffer.from(image); damaged[damaged.length-1]^=0xff; fs.writeFileSync(artwork,damaged);
+  await assert.rejects(syncCatalog({rootDir:x.rootDir,nextCatalog:x.next,fetchImpl:fetchOk}),/校验/);
+  assert.ok(reads>0);
 });

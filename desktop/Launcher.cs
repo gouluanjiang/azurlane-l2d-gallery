@@ -5,8 +5,8 @@ using System.Reflection;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("碧蓝航线图鉴")]
 [assembly: AssemblyDescription("碧蓝航线 L2D 原图与在线试玩桌面软件")]
-[assembly: AssemblyVersion("1.8.4.0")]
-[assembly: AssemblyFileVersion("1.8.4.0")]
+[assembly: AssemblyVersion("1.8.5.0")]
+[assembly: AssemblyFileVersion("1.8.5.0")]
 static class Launcher {
     [STAThread]
     static void Main() {
