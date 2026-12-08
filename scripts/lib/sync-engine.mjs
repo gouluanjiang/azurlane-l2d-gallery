@@ -64,6 +64,36 @@ function verifyBytes(entry, bytes) {
   if (!/^[a-f0-9]{64}$/.test(entry.hash || '') || !Number.isInteger(entry.bytes) || entry.bytes < 32) throw new Error(`更新未包含可信的图片校验值：${entry.file}`);
   if (bytes.length !== entry.bytes || sha256(bytes) !== entry.hash) throw new Error(`图片内容校验不一致，未应用更新：${entry.file}`);
 }
+// Remembers which local images already passed the full check, keyed by the file's identity
+// (size, modification/change time, inode). A sync with nothing new then only stats the
+// existing images instead of reading and hashing all of them (hundreds of MB). Any write to a
+// file changes its identity and puts it through the full check again. The record lives in
+// .l2d-update with the other update state; a missing or unreadable record only costs speed.
+const VERIFIED_FILE = '.l2d-update/verified-assets.json';
+const identityOf = stat => ({ size: stat.size, mtimeMs: stat.mtimeMs, ctimeMs: stat.ctimeMs, ino: stat.ino });
+function loadVerified(rootDir) {
+  try {
+    const value = readJson(safePath(rootDir, VERIFIED_FILE));
+    if (value?.schemaVersion === 1 && value.files && typeof value.files === 'object' && !Array.isArray(value.files)) return { files: new Map(Object.entries(value.files)), changed: false };
+  } catch { /* first run or damaged record: every image gets the full check */ }
+  return { files: new Map(), changed: false };
+}
+function isVerified(verified, entry, file) {
+  const known = verified.files.get(entry.file);
+  if (!known || known.hash !== entry.hash || known.bytes !== entry.bytes) return false;
+  const now = identityOf(fs.statSync(file));
+  return Object.keys(now).every(key => known[key] === now[key]);
+}
+function rememberVerified(verified, entry, file) {
+  verified.files.set(entry.file, { hash: entry.hash, bytes: entry.bytes, ...identityOf(fs.statSync(file)) });
+  verified.changed = true;
+}
+function saveVerified(rootDir, verified) {
+  if (!verified.changed) return;
+  try { atomicWrite(safePath(rootDir, VERIFIED_FILE), JSON.stringify({ schemaVersion: 1, files: Object.fromEntries(verified.files) })); }
+  catch { /* speed-up only */ }
+  verified.changed = false;
+}
 function restoreTransaction(rootDir, journal, { requireNext = false, dryRun = false, fault = () => {} } = {}) {
   if (journal.schemaVersion !== 1 || !/^[a-zA-Z0-9-]+$/.test(journal.id) || journal.backup !== `.l2d-update/backups/${journal.id}`) throw new Error('更新事务格式无效');
   const pairs = [['data/catalog.json','catalog.json'], ['data/skins-data.js','skins-data.js']];
@@ -136,7 +166,7 @@ export async function syncCatalog({ rootDir, nextCatalog, fetchImpl = fetch, sou
     validateCatalog(current); validateCatalog(nextCatalog); checkCompatibility(current, nextCatalog);
     const nextJson = jsonText(nextCatalog), nextJs = serializeCatalog(nextCatalog);
     const id = `${Date.now()}-${randomUUID()}`, staged = `.l2d-update/staging/${id}`;
-    const entries = assetEntries(nextCatalog), pending = [];
+    const entries = assetEntries(nextCatalog), pending = [], verified = loadVerified(rootDir);
     // An image the current catalog already references with the same checksum
     // (e.g. a fresh install that ships the catalog without images) is restored
     // straight into place: no record changes, so it needs no transaction, and
@@ -151,20 +181,25 @@ export async function syncCatalog({ rootDir, nextCatalog, fetchImpl = fetch, sou
       try {
         if (!entry.source) throw new Error('缺少本地图像且没有下载来源');
         const downloaded = await fetchImage(entry.source, { fetchImpl }); verifyBytes(entry, downloaded.bytes);
-        atomicWrite(safePath(rootDir, entry.file), downloaded.bytes);
+        atomicWrite(safePath(rootDir, entry.file), downloaded.bytes); rememberVerified(verified, entry, safePath(rootDir, entry.file));
       } catch (error) { repairFailures.push(`${entry.file}：${error.message}`); progress(`未能补齐 ${entry.file}：${error.message}`); }
     }
+    if (repairFailures.length) saveVerified(rootDir, verified);
     if (repairFailures.length) throw Object.assign(new Error(`${repairFailures.length} 张本地图像未能补齐，已下载的 ${repairs.length - repairFailures.length} 张已保留，下次同步会继续。首个原因：${repairFailures[0]}`), { repaired: repairs.length - repairFailures.length });
     const repaired = repairs.length;
     for (const entry of entries) {
       const destination = safePath(rootDir, entry.file);
-      if (fs.existsSync(destination)) { verifyBytes(entry, fs.readFileSync(destination)); continue; }
+      if (fs.existsSync(destination)) {
+        if (!isVerified(verified, entry, destination)) { verifyBytes(entry, fs.readFileSync(destination)); rememberVerified(verified, entry, destination); }
+        continue;
+      }
       if (!entry.source) throw new Error(`缺少本地图像且没有下载来源：${entry.file}`);
       progress(`下载并校验原图 ${pending.length + 1}：${entry.file}`);
       const downloaded = await fetchImage(entry.source, { fetchImpl }); verifyBytes(entry, downloaded.bytes);
       const stagedFile = safePath(rootDir, `${staged}/${entry.file}`);
       atomicWrite(stagedFile, downloaded.bytes); pending.push({ ...entry, stagedFile });
     }
+    saveVerified(rootDir, verified);
     fault('after-stage');
     if (sha256(fs.readFileSync(currentFile)) !== sha256(baselineJson) || sha256(fs.readFileSync(scriptFile)) !== sha256(baselineJs)) throw new Error('下载期间本地图鉴发生修改，本次同步已停止并保留修改');
     if (fs.readFileSync(currentFile, 'utf8') === nextJson && fs.readFileSync(scriptFile, 'utf8') === nextJs && !pending.length) return { status: 'unchanged', added: 0, repaired, count: current.skins.length, version: current.version, sourceCommit };
@@ -178,12 +213,14 @@ export async function syncCatalog({ rootDir, nextCatalog, fetchImpl = fetch, sou
       if (fs.existsSync(destination)) verifyBytes(entry, fs.readFileSync(destination));
       else fs.linkSync(entry.stagedFile, destination);
       fs.unlinkSync(entry.stagedFile);
+      rememberVerified(verified, entry, destination);
     }
     fault('after-assets');
     if (sha256(fs.readFileSync(currentFile)) !== journal.oldHashes['catalog.json'] || sha256(fs.readFileSync(scriptFile)) !== journal.oldHashes['skins-data.js']) throw new Error('提交前检测到本地图鉴被修改，已停止同步');
     atomicWrite(scriptFile, nextJs); fault('after-script');
     atomicWrite(currentFile, nextJson); fault('after-catalog');
     const statistics = validateCatalog(nextCatalog, { rootDir, checkFiles: true });
+    saveVerified(rootDir, verified);
     journal.phase = 'committed'; journal.completedAt = new Date().toISOString();
     atomicWrite(safePath(rootDir, '.l2d-update/transaction.json'), jsonText(journal));
     atomicWrite(safePath(rootDir, '.l2d-update/last-success.json'), jsonText(journal));

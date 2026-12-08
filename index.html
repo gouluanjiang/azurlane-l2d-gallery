@@ -391,6 +391,9 @@ function updatePageMeta(data){
     button.type='button'; button.dataset.year=year; yearFilters.appendChild(button);
   }
 }
+// One collator for every sort comparison (String#localeCompare with a locale builds one per call).
+const byName=new Intl.Collator('zh-CN').compare;
+const byText=(a,b)=>a<b?-1:a>b?1:0;
 function sortedView(){
   const term=q.value.trim().toLocaleLowerCase('zh-CN');
   const view=skins.filter(skin=>{
@@ -402,9 +405,9 @@ function sortedView(){
     return matchesFilter&&matchesYear&&matchesType&&matchesFavorite&&haystack.includes(term);
   });
   return view.sort((a,b)=>{
-    if(state.sort==='date-desc') return b.releaseDate.localeCompare(a.releaseDate)||a.character.localeCompare(b.character,'zh-CN');
-    if(state.sort==='name') return a.character.localeCompare(b.character,'zh-CN')||a.releaseDate.localeCompare(b.releaseDate);
-    return a.releaseDate.localeCompare(b.releaseDate)||a.character.localeCompare(b.character,'zh-CN');
+    if(state.sort==='date-desc') return byText(b.releaseDate,a.releaseDate)||byName(a.character,b.character);
+    if(state.sort==='name') return byName(a.character,b.character)||byText(a.releaseDate,b.releaseDate);
+    return byText(a.releaseDate,b.releaseDate)||byName(a.character,b.character);
   });
 }
 function paintFavorite(button,skin,label){
@@ -460,6 +463,18 @@ function createCard(skin,index){
   card.append(media,badges,caption,ops);
   return card;
 }
+// Cards are built once per skin and reused: searching, filtering and sorting only reorder
+// existing nodes, so their images are not requested and decoded again. Cleared when favorites
+// or the tryout arrive, because those add buttons and badges to every card.
+const cardCache=new Map();
+function cardFor(skin,index){
+  let card=cardCache.get(skin.id);
+  if(!card){ card=createCard(skin,index); cardCache.set(skin.id,card); return card; }
+  card.style.setProperty('--i',Math.min(index,30));
+  card.classList.toggle('selected',skin===selected);
+  const star=card.querySelector('.card-favorite'); if(star) paintFavorite(star,skin,`${skin.character}「${skin.name}」`);
+  return card;
+}
 function paintControls(){
   const mode=state.favoritesOnly?$('#favoritesOnly'):$(`[data-filter="${state.filter}"]`);
   document.querySelectorAll('[data-filter]').forEach(button=>button.classList.toggle('active',button===mode));
@@ -485,7 +500,7 @@ function render({keepScroll=false,animate=true}={}){
   saveView({filter:state.filter,year:state.year,type:state.type,favoritesOnly:state.favoritesOnly||restoreFavoritesOnly,sort:state.sort});
   const scroll=grid.scrollTop;
   currentView=sortedView();
-  grid.replaceChildren(...currentView.map(createCard));
+  grid.replaceChildren(...currentView.map(cardFor));
   resultCount.textContent=`${currentView.length} 款`;
   emptyState.classList.toggle('visible',currentView.length===0);
   grid.hidden=currentView.length===0; clearSearch.hidden=!q.value;
@@ -667,7 +682,11 @@ grid.addEventListener('keydown',event=>{
   }else if(event.key.toLowerCase()==='f') toggleFavorite(skin);
   else if(event.key.toLowerCase()==='p') playSkin(skin);
 });
-grid.addEventListener('scroll',()=>saveView({scroll:grid.scrollTop}),{passive:true});
+// The scroll position is written once scrolling settles (and when the page goes away), not on every scroll event.
+let scrollSaveTimer=0;
+function saveScroll(){ clearTimeout(scrollSaveTimer); scrollSaveTimer=0; saveView({scroll:grid.scrollTop}); }
+grid.addEventListener('scroll',()=>{ clearTimeout(scrollSaveTimer); scrollSaveTimer=setTimeout(saveScroll,250); },{passive:true});
+addEventListener('pagehide',()=>{ if(scrollSaveTimer) saveScroll(); });
 document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{ state.filter=button.dataset.filter; state.favoritesOnly=false; render(); }));
 $('#favoritesOnly').addEventListener('click',()=>{ state.favoritesOnly=!state.favoritesOnly; if(state.favoritesOnly) state.filter='all'; render(); });
 $('#yearFilters').addEventListener('click',event=>{ const button=event.target.closest('[data-year]'); if(!button) return; state.year=button.dataset.year; render(); });
@@ -801,7 +820,7 @@ window.l2dGallery={
   retryFailedImages(){ for(const card of grid.querySelectorAll('.card.image-failed')){ const img=card.querySelector('.thumb'); const src=img.getAttribute('src'); img.removeAttribute('src'); img.src=src; } },
   // ids saved in .desktop-data, and save(id,on) resolving to the saved ids.
   enableFavorites(ids,save){
-    favorites=new Set(Array.isArray(ids)?ids:[]); saveFavorite=save;
+    favorites=new Set(Array.isArray(ids)?ids:[]); saveFavorite=save; cardCache.clear();
     $('#favoritesOnly').hidden=false;
     if(restoreFavoritesOnly){ state.favoritesOnly=true; state.filter='all'; } restoreFavoritesOnly=false;
     render({keepScroll:true,animate:false}); paintDetail(false);
@@ -810,7 +829,7 @@ window.l2dGallery={
   setFavorites(ids){ if(!favorites) return; favorites=new Set(Array.isArray(ids)?ids:[]); refreshFavorites(); },
   // playable: Map of skin id -> sample; pending: Map of skin id -> {status, reason}; open(id) starts the tryout.
   enableTryout(options){
-    tryout={playable:options.playable,pending:options.pending||new Map(),open:options.open};
+    tryout={playable:options.playable,pending:options.pending||new Map(),open:options.open}; cardCache.clear();
     if(!$('#viewerPlay')){
       const play=element('button','primary'); play.type='button'; play.id='viewerPlay'; play.innerHTML=icon('play')+'进入试玩'; play.title='进入试玩（P）';
       play.addEventListener('click',()=>{ const skin=activeViewer; closeGuide(); playSkin(skin); });
@@ -820,7 +839,7 @@ window.l2dGallery={
     render({keepScroll:true,animate:false}); paintDetail(false);
   },
   // Used by the self-test: back to the default view, whatever the last session left.
-  resetView(){ try{ localStorage.removeItem(STORE_KEY); }catch{} wide=false; grid.classList.remove('intro'); resetFilters(); },
+  resetView(){ clearTimeout(scrollSaveTimer); scrollSaveTimer=0; try{ localStorage.removeItem(STORE_KEY); }catch{} wide=false; grid.classList.remove('intro'); resetFilters(); },
   viewer:{ close:closeGuide, get skin(){ return guideModal.hidden?null:activeViewer; } },
   get selected(){ return selected; }
 };

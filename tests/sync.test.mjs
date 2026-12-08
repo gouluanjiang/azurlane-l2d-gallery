@@ -133,3 +133,16 @@ test('a fresh install fetches the newest artworks first and no guides',async t=>
   assert.deepEqual(fs.readdirSync(path.join(x.rootDir,'assets/guides')),[]);
   assert.equal(validateCatalog(fresh,{rootDir:x.rootDir,checkFiles:true}).guideCount,2);
 });
+test('repeat sync skips re-reading images already verified, but a changed image is checked again',async t=>{
+  const x=setup(t); await syncCatalog({rootDir:x.rootDir,nextCatalog:x.next,fetchImpl:fetchOk});
+  const artwork=path.join(x.rootDir,x.next.skins[0].artworkPath), read=fs.readFileSync; let reads=0;
+  fs.readFileSync=(file,...rest)=>{ if(path.resolve(String(file))===artwork) reads++; return read(file,...rest); };
+  t.after(()=>{ fs.readFileSync=read; });
+  // The first repeat may still check the image once (it was verified before the record existed).
+  await syncCatalog({rootDir:x.rootDir,nextCatalog:x.next,fetchImpl:fetchOk}); reads=0;
+  const repeat=await syncCatalog({rootDir:x.rootDir,nextCatalog:x.next,fetchImpl:fetchOk});
+  assert.equal(repeat.status,'unchanged'); assert.equal(reads,0);
+  const damaged=Buffer.from(image); damaged[damaged.length-1]^=0xff; fs.writeFileSync(artwork,damaged);
+  await assert.rejects(syncCatalog({rootDir:x.rootDir,nextCatalog:x.next,fetchImpl:fetchOk}),/校验/);
+  assert.ok(reads>0);
+});
