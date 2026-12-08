@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>thumbnails</title>
+<script>
+'use strict';
+// Hidden helper page (desktop/thumbnailer.cjs): the worker does the decoding and encoding.
+const worker = new Worker('thumbnail-worker.js');
+worker.onmessage = ({ data }) => window.l2dThumbnailer.reply(data.id, data.bytes ? new Uint8Array(data.bytes) : null, data.error);
+window.l2dThumbnailer.onRequest(request => worker.postMessage(request));
+</script>
