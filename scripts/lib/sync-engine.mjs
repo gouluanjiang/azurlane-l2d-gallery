@@ -219,7 +219,9 @@ export async function syncCatalog({ rootDir, nextCatalog, fetchImpl = fetch, sou
     if (sha256(fs.readFileSync(currentFile)) !== journal.oldHashes['catalog.json'] || sha256(fs.readFileSync(scriptFile)) !== journal.oldHashes['skins-data.js']) throw new Error('提交前检测到本地图鉴被修改，已停止同步');
     atomicWrite(scriptFile, nextJs); fault('after-script');
     atomicWrite(currentFile, nextJson); fault('after-catalog');
-    const statistics = validateCatalog(nextCatalog, { rootDir, checkFiles: true });
+    // Every artwork was hash checked above in this sync; only a file changed since then is read again.
+    const knownFile = (file, hash, bytes, absolute) => isVerified(verified, { file, hash, bytes }, absolute);
+    const statistics = validateCatalog(nextCatalog, { rootDir, checkFiles: true, knownFile });
     saveVerified(rootDir, verified);
     journal.phase = 'committed'; journal.completedAt = new Date().toISOString();
     atomicWrite(safePath(rootDir, '.l2d-update/transaction.json'), jsonText(journal));
