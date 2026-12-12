@@ -1,7 +1,7 @@
 {
   "status": "success",
-  "checkedAt": "2026-12-09T14:49:03.194Z",
-  "since": "2026-10-25",
+  "checkedAt": "2026-12-12T16:52:31.791Z",
+  "since": "2026-10-28",
   "sources": [
     {
       "name": "碧蓝航线官网公告列表",
@@ -197,10 +197,23 @@
       ],
       "acceptedIds": [],
       "reviewCount": 0
+    },
+    {
+      "id": 18694,
+      "title": "2026维护公告（2026年12月10日10:00）",
+      "date": "2026-12-10",
+      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18694",
+      "apiUrl": "https://api.biligame.com/news/18694",
+      "bodySha256": "5f073d93167d577828a2e6a901ec0c1ad0d6476b6c706733146cceda5f6d2b33",
+      "bodyCharacters": 4760,
+      "newSkins": [],
+      "returningSkins": [],
+      "acceptedIds": [],
+      "reviewCount": 0
     }
   ],
   "warnings": [],
   "newCount": 0,
   "reviewCount": 0,
-  "latestAnnouncement": "2026-12-03"
+  "latestAnnouncement": "2026-12-10"
 }
