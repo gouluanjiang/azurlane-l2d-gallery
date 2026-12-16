@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
-  "version": "20261212T165231791Z-5696c1a3fc72",
+  "version": "20261216T132712558Z-5696c1a3fc72",
   "updatedTo": "2026-11-24",
-  "checkedAt": "2026-12-12T16:52:31.791Z",
+  "checkedAt": "2026-12-16T13:27:12.558Z",
   "skins": [
     {
       "id": "azl-3952c66d501a9c8b",
@@ -4408,5 +4408,5 @@
       "artworkBytes": 715125
     }
   ],
-  "reviewCount": 0
+  "reviewCount": 3
 }

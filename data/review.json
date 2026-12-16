@@ -1,4 +1,44 @@
 {
-  "checkedAt": "2026-12-12T16:52:31.791Z",
-  "items": []
+  "checkedAt": "2026-12-16T13:27:12.558Z",
+  "items": [
+    {
+      "announcedCharacter": "空想",
+      "name": "怦然心动！",
+      "type": "双形态",
+      "releaseDate": "2026-12-16",
+      "kind": "new",
+      "announcementDate": "2026-12-16",
+      "announcementId": 18727,
+      "announcementTitle": "2026维护公告（2026年12月16日10:00）",
+      "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18727",
+      "evidence": "空想-「怦然心动！」【双形态换装】",
+      "reason": "WIKI_SKIN_NOT_READY"
+    },
+    {
+      "announcedCharacter": "诺曼底",
+      "name": "今夜，由谁征服？",
+      "type": "L2D+",
+      "releaseDate": "2026-12-16",
+      "kind": "new",
+      "announcementDate": "2026-12-16",
+      "announcementId": 18727,
+      "announcementTitle": "2026维护公告（2026年12月16日10:00）",
+      "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18727",
+      "evidence": "诺曼底-「今夜，由谁征服？」【Live2D+】",
+      "reason": "WIKI_SKIN_NOT_READY"
+    },
+    {
+      "announcedCharacter": "阿尔比恩",
+      "name": "生涩的游戏时光",
+      "type": "L2D+",
+      "releaseDate": "2026-12-16",
+      "kind": "new",
+      "announcementDate": "2026-12-16",
+      "announcementId": 18727,
+      "announcementTitle": "2026维护公告（2026年12月16日10:00）",
+      "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18727",
+      "evidence": "阿尔比恩-「生涩的游戏时光」【Live2D+】",
+      "reason": "WIKI_SKIN_NOT_READY"
+    }
+  ]
 }
