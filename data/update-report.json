@@ -1,7 +1,7 @@
 {
   "status": "review_required",
-  "checkedAt": "2026-12-16T13:27:12.558Z",
-  "since": "2026-11-01",
+  "checkedAt": "2026-12-19T07:52:16.535Z",
+  "since": "2026-11-04",
   "sources": [
     {
       "name": "碧蓝航线官网公告列表",
@@ -43,9 +43,9 @@
       "name": "碧蓝海事局致我的主角活动专题",
       "url": "https://wiki.biligame.com/blhx/%E7%A2%A7%E8%93%9D%E6%B5%B7%E4%BA%8B%E5%B1%80%E8%87%B4%E6%88%91%E7%9A%84%E4%B8%BB%E8%A7%92%E6%B4%BB%E5%8A%A8%E4%B8%93%E9%A2%98",
       "apiUrl": "https://wiki.biligame.com/blhx/api.php?format=json&formatversion=2&action=query&prop=revisions&rvprop=ids%7Ctimestamp%7Ccontent&rvslots=main&redirects=1&titles=%E7%A2%A7%E8%93%9D%E6%B5%B7%E4%BA%8B%E5%B1%80%E8%87%B4%E6%88%91%E7%9A%84%E4%B8%BB%E8%A7%92%E6%B4%BB%E5%8A%A8%E4%B8%93%E9%A2%98",
-      "revisionId": 427858,
-      "revisionTimestamp": "2026-12-16T10:59:20Z",
-      "bodySha256": "ea19f9aa6dc771d0e07aff211d13b02d9b2d15aa9dc4438ce46b365b7074113d"
+      "revisionId": 428684,
+      "revisionTimestamp": "2026-12-19T06:58:51Z",
+      "bodySha256": "2ecd1ee9ec203b1fc4dc8177581e959b9c52f2538e8f09df27213580b41f6949"
     }
   ],
   "announcements": [
@@ -220,7 +220,7 @@
       "date": "2026-12-10",
       "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18694",
       "apiUrl": "https://api.biligame.com/news/18694",
-      "bodySha256": "5f073d93167d577828a2e6a901ec0c1ad0d6476b6c706733146cceda5f6d2b33",
+      "bodySha256": "6ffacdc773490a564ccd2a688a9e08b09f3b3c8854b7b9fef1101c56e2155408",
       "bodyCharacters": 4760,
       "newSkins": [],
       "returningSkins": [],
