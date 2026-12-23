@@ -94,7 +94,12 @@
     if (!value?.open) document.body.classList.remove('tryout-leaving');
     resumeId = value?.id || null;
     resume.hidden = !resumeId || value.open;
-    if (resumeId) { resume.innerHTML = icon('play') + '<span></span>'; resume.lastElementChild.textContent = `继续试玩 · ${value.character || ''}`; resume.title = '回到刚才的试玩，不用重新加载'; }
+    if (resumeId) {
+      resume.innerHTML = icon('play') + '<span></span>';
+      resume.lastElementChild.textContent = value.character ? `继续试玩 · ${value.character}` : '继续试玩';
+      resume.setAttribute('aria-label', resume.lastElementChild.textContent);
+      resume.title = '回到刚才的试玩，不用重新加载';
+    }
   };
   api.onTryout?.(showTryout);
   api.tryoutState?.().then(showTryout).catch(() => {});
@@ -187,6 +192,7 @@
     if (!release) return;
     releaseLink.href = release.url;
     releaseLink.innerHTML = icon('download') + '<span></span>'; releaseLink.lastElementChild.textContent = `新版本 ${release.version}`;
+    releaseLink.setAttribute('aria-label', releaseLink.lastElementChild.textContent);
     releaseLink.title = '在浏览器打开发行页，下载新版压缩包后解压覆盖到原文件夹（不会自动安装）';
   };
   api.onRelease?.(showRelease);

@@ -22,12 +22,19 @@ exports.run = async ({window,libraryRoot,errors,currentState,liveSync}) => {
   const result = await evaluate(`(()=>{
     const grid=document.querySelector('#grid'), search=document.querySelector('#search');
     const cards=[...grid.children], images=cards.map(card=>card.querySelector('.thumb'));
+    const viewIcon=document.querySelector('#viewToggle svg');
     const skin=window.L2D_SKINS_DATA.skins.find(row=>row.id===cards[0].dataset.skinId);
     search.value=skin.name+'　'+skin.character;
     search.dispatchEvent(new Event('input'));
     const match=grid.firstElementChild===cards[0];
-    document.querySelector('#clearSearch').click();
-    return match && cards.length===grid.children.length && cards.every((card,i)=>
+    search.value='A'.repeat(350);
+    search.dispatchEvent(new Event('input'));
+    const clear=document.querySelector('#activeChips [data-clear="search"]');
+    const box=clear.getBoundingClientRect();
+    const reachable=clear.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2));
+    clear.click();
+    return match && reachable && !search.value && viewIcon===document.querySelector('#viewToggle svg') &&
+      cards.length===grid.children.length && cards.every((card,i)=>
       card===grid.children[i] && card.querySelector('.thumb')===images[i]);
   })()`);
   assert.equal(result,true);

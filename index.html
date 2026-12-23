@@ -41,7 +41,7 @@
     .float { position:relative; }
     .pill { display:flex; align-items:center; height:48px; padding:0 6px; border-radius:999px; }
     .search-wrap { display:flex; align-items:center; gap:9px; padding:0 4px 0 12px; color:var(--muted); font-size:16px; }
-    #search { width:210px; padding:0; border:0; outline:0; background:none; color:var(--text); font-size:14px; transition:width .5s var(--ease); }
+    #search { width:210px; height:36px; padding:0; border:0; outline:0; background:none; color:var(--text); font-size:14px; transition:width .5s var(--ease); }
     #search:focus { width:270px; } #search::-webkit-search-cancel-button { display:none; }
     .clear-search { display:grid; place-items:center; width:26px; height:26px; border-radius:50%; color:var(--muted); font-size:14px; }
     .clear-search:hover { background:#ffffff1a; color:var(--text); }
@@ -53,9 +53,11 @@
     .filter-button { display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 14px; border-radius:999px; font-size:13.5px; transition:background .2s; }
     .filter-button:hover, .filter-button[aria-expanded="true"] { background:#ffffff14; }
     .filter-button i { display:none; width:6px; height:6px; border-radius:50%; background:var(--gold); } .filter-button.has i { display:block; }
+    .seg button, .filter-button { white-space:nowrap; }
     .results { padding:0 12px 0 6px; color:var(--muted); font-size:12.5px; white-space:nowrap; }
     .pop { position:absolute; top:58px; left:50%; width:min(460px,92vw); padding:16px 18px; border-radius:20px; opacity:0; visibility:hidden; transform:translate(-50%,-10px) scale(.96); transform-origin:top; transition:opacity .2s,transform .4s var(--ease),visibility 0s .2s; }
     .pop.open { opacity:1; visibility:visible; transform:translate(-50%,0); transition:opacity .2s,transform .4s var(--ease); }
+    .pop { max-height:calc(100dvh - 82px); overflow-y:auto; overscroll-behavior:contain; }
     .pop h4 { margin:0 0 8px; color:var(--muted); font-size:12px; font-weight:500; } .pop h4:not(:first-child) { margin-top:14px; }
     .chips { display:flex; flex-wrap:wrap; gap:6px; }
     .chips button { height:30px; padding:0 13px; border-radius:999px; background:#ffffff12; font-size:13px; transition:background .2s,color .2s,transform .3s var(--ease); }
@@ -73,9 +75,12 @@
     body.wide .cols { grid-template-columns:minmax(0,1fr); } body.wide .detail { display:none; }
     .main { display:flex; flex-direction:column; min-width:0; min-height:0; }
     .bar { display:flex; align-items:center; gap:10px; height:36px; padding:0 18px; flex:none; color:var(--muted); font-size:13px; }
-    .bar b { color:var(--text); font-size:15px; font-weight:600; }
-    .bar .chip { display:inline-flex; align-items:center; gap:5px; height:24px; padding:0 4px 0 10px; border:1px solid var(--hair); border-radius:999px; background:var(--glass); color:var(--text); font-size:12px; }
-    .bar .chip button { display:grid; place-items:center; width:18px; height:18px; border-radius:50%; font-size:12px; } .bar .chip button:hover { background:#ffffff26; }
+    .bar b { flex:none; color:var(--text); font-size:15px; font-weight:600; }
+    #activeChips { display:flex; min-width:0; gap:4px; }
+    .bar .chip { display:flex; min-width:0; align-items:center; gap:5px; height:24px; padding:0 4px 0 10px; border:1px solid var(--hair); border-radius:999px; background:var(--glass); color:var(--text); font-size:12px; }
+    .bar .chip + .chip { flex:none; }
+    .bar .chip span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .bar .chip button { display:grid; flex:none; place-items:center; width:18px; height:18px; border-radius:50%; font-size:12px; } .bar .chip button:hover { background:#ffffff26; }
     .grid { flex:1; overflow:auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(136px,1fr)); grid-auto-rows:max-content; align-content:start; gap:12px; padding:6px 18px 30px; scrollbar-width:thin; scrollbar-color:#2a3b58 transparent; }
     .card { position:relative; aspect-ratio:2/3; min-width:0; overflow:hidden; border-radius:12px; background:var(--panel); contain:layout; transition:transform .5s var(--ease),box-shadow .5s var(--ease); }
     .card:hover, .card:focus-within { transform:translateY(-4px); box-shadow:0 18px 36px #000a; }
@@ -178,6 +183,20 @@
     @media (max-width:1300px) { #search { width:150px; } #search:focus { width:190px; } }
     @media (max-width:900px) { .cols { grid-template-columns:minmax(0,1fr); } .detail, #viewToggle { display:none; } .brand span { display:none; } .results { display:none; } .guide-stage { inset:58px 8px 86px; } .viewer-nav { width:44px; z-index:3; } }
     @media (max-width:640px) { #search, #search:focus { width:96px; } .seg button { padding:0 10px; } .grid, body.wide .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:540px) {
+      .top { padding:0 10px; }
+      .brand, .top .space, .app-actions:empty { display:none; }
+      .float { flex:1; min-width:0; }
+      .search-wrap { flex:1; min-width:0; padding:0 4px 0 8px; gap:5px; }
+      #search, #search:focus { min-width:0; width:100%; }
+      .filter-button { gap:4px; padding:0 10px; }
+      .bar { padding:0 10px; gap:6px; }
+    }
+    @media (max-width:400px) {
+      #filterIcon { display:none; }
+      .pill .div { margin:0 2px; }
+      .seg button { padding:0 6px; }
+    }
     @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
   </style>
 </head>
@@ -220,7 +239,7 @@
       </div>
     </div>
     <span class="space"></span>
-    <button class="rbtn glass" id="viewToggle" type="button" aria-pressed="false" title="铺满 / 标准（W）"></button>
+    <button class="rbtn glass" id="viewToggle" type="button" aria-pressed="false" aria-label="铺满 / 标准（W）" title="铺满 / 标准（W）"></button>
     <div class="app-actions" id="appActions"></div>
   </header>
   <div id="dataError" class="data-error" role="alert" hidden><strong>本地数据无法读取</strong><p id="dataErrorDetail"></p><button id="reloadData" class="btn" type="button">重新加载页面</button></div>
@@ -522,24 +541,38 @@ function alignFilterThumb(){
   const mode=state.favoritesOnly?$('#favoritesOnly'):$(`[data-filter="${state.filter}"]`);
   const thumb=$('.seg-thumb'); thumb.style.width=mode.offsetWidth+'px'; thumb.style.transform=`translateX(${mode.offsetLeft}px)`;
 }
-function paintControls(){
-  document.querySelectorAll('[data-filter]').forEach(button=>button.classList.toggle('active',!state.favoritesOnly&&button.dataset.filter===state.filter));
-  $('#favoritesOnly').classList.toggle('active',state.favoritesOnly); $('#favoritesOnly').setAttribute('aria-pressed',String(state.favoritesOnly));
-  alignFilterThumb();
-  document.querySelectorAll('[data-type]').forEach(node=>{ const on=node.dataset.type===state.type; node.classList.toggle('active',on); node.setAttribute('aria-pressed',String(on)); });
-  document.querySelectorAll('[data-year]').forEach(node=>node.classList.toggle('active',node.dataset.year===state.year));
-  document.querySelectorAll('[data-sort]').forEach(node=>node.classList.toggle('active',node.dataset.sort===state.sort));
+function markChoice(button,on){
+  button.classList.toggle('active',on);
+  button.setAttribute('aria-pressed',String(on));
+}
+function paintOptions(){
+  for(const key of ['filter','type','year','sort']){
+    const choice=key==='filter'&&state.favoritesOnly?null:state[key];
+    document.querySelectorAll(`[data-${key}]`).forEach(button=>markChoice(button,button.dataset[key]===choice));
+  }
+  markChoice($('#favoritesOnly'),state.favoritesOnly);
   sortOrder.value=state.sort;
   const filtered=state.type!=='all'||state.year!=='all';
   $('#filterButton').classList.toggle('has',filtered||state.sort!=='date-desc'); $('#clearFilters').hidden=!filtered;
   $('#viewToggle').setAttribute('aria-pressed',String(wide)); $('#viewToggle').innerHTML=icon(wide?'panel':'fit')+'<span>'+(wide?'标准':'铺满')+'</span>';
   document.body.classList.toggle('wide',wide);
   $('#viewTitle').textContent=state.favoritesOnly?'我的收藏':state.filter==='new'?'新上线':'全部皮肤';
+  alignFilterThumb();
+}
+let paintedOptions='',paintedQuery='';
+function paintControls(){
+  // Typing only changes the chips. Keep the view button, selection and
+  // measured segment in place while the search results change.
+  const options=[state.filter,state.type,state.year,state.sort,state.favoritesOnly,wide,!!favorites].join('|');
+  const query=q.value.trim();
+  if(options!==paintedOptions) paintOptions();
+  else if(query===paintedQuery) return;
+  paintedOptions=options; paintedQuery=query;
   const chips=$('#activeChips'); chips.replaceChildren();
-  for(const [label,key] of [[q.value.trim()&&`“${q.value.trim()}”`,'search'],[state.type!=='all'&&state.type,'type'],[state.year!=='all'&&state.year+' 年','year']]){
+  for(const [label,key] of [[query&&`“${query}”`,'search'],[state.type!=='all'&&state.type,'type'],[state.year!=='all'&&state.year+' 年','year']]){
     if(!label) continue;
-    const chip=element('span','chip',label),remove=element('button'); remove.type='button'; remove.dataset.clear=key; remove.innerHTML=icon('close'); remove.setAttribute('aria-label',`取消条件：${label}`);
-    chip.append(remove); chips.append(chip,' ');
+    const chip=element('span','chip'),remove=element('button'); remove.type='button'; remove.dataset.clear=key; remove.innerHTML=icon('close'); remove.setAttribute('aria-label',`取消条件：${label}`);
+    chip.append(element('span','',label),remove); chips.append(chip);
   }
 }
 function render({keepScroll=false,animate=true,fallback=0}={}){
@@ -887,7 +920,7 @@ document.addEventListener('keydown',event=>{
   const typing=event.target instanceof Element&&event.target.closest('input,select,textarea,dialog');
   if(guideModal.hidden){
     if((event.key==='/'&&!typing)||(event.ctrlKey&&event.key.toLowerCase()==='f')){ event.preventDefault(); q.focus(); q.select(); }
-    else if(event.key.toLowerCase()==='w'&&!typing&&!event.ctrlKey&&!event.altKey&&!event.metaKey) setWide(!wide);
+    else if(event.key.toLowerCase()==='w'&&!narrow.matches&&!typing&&!event.ctrlKey&&!event.altKey&&!event.metaKey) setWide(!wide);
     else if(event.key==='Escape'){ if(filterPanel.classList.contains('open')) toggleFilters(false); else if(document.activeElement===q&&q.value){ q.value=''; render(); } }
     return;
   }
