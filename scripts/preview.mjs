@@ -17,7 +17,12 @@ const server = http.createServer((req, res) => {
   try {
     const url = new URL(req.url, 'http://127.0.0.1');
     const relative = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1));
-    if (!(relative === 'index.html' || relative.startsWith('data/') || relative.startsWith('assets/')))
+    if (!(
+      relative === 'index.html' ||
+      relative === 'desktop/gallery-view.js' ||
+      relative.startsWith('data/') ||
+      relative.startsWith('assets/')
+    ))
       throw new Error('not public');
     const file = safePath(root, relative);
     const stat = fs.statSync(file);

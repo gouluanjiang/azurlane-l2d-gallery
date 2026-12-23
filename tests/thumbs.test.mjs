@@ -103,3 +103,91 @@ test('the hidden thumbnail page answers only for its own requests and never outl
   await assert.rejects(maker.resize(path.join(root, 'assets/skins/f.jpg'), 480));
   assert.equal(ipcMain.listenerCount('l2d:thumb-reply'), 0);
 });
+
+function isolatedCache(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'l2d-thumb-cache-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(root, 'assets', 'skins'), { recursive: true });
+  const add = (name, bytes = 'image') => {
+    const relative = 'assets/skins/' + name;
+    const source = path.join(root, relative);
+    fs.writeFileSync(source, bytes);
+    return [source, relative];
+  };
+  return { root, add };
+}
+
+test('a late resize never publishes stale data or removes the new thumbnail', async t => {
+  const { root, add } = isolatedCache(t);
+  const source = add('060.jpg');
+  const started = Promise.withResolvers(),
+    slow = Promise.withResolvers();
+  let calls = 0;
+  const cache = new thumbs.ThumbCache(root, {
+    resize: async () => {
+      if (++calls === 1) {
+        started.resolve();
+        return slow.promise;
+      }
+      return Buffer.from('fresh');
+    }
+  });
+  const older = cache.fileFor(...source);
+  await started.promise;
+  add('060.jpg', 'updated source');
+  const fresh = await cache.fileFor(...source);
+  slow.resolve(Buffer.from('obsolete'));
+  assert.equal(await older, source[0]);
+  assert.equal(await cache.fileFor(...source), fresh);
+  assert.equal(fs.readFileSync(fresh, 'utf8'), 'fresh');
+  assert.equal(calls, 2);
+  assert.deepEqual(fs.readdirSync(cache.folder), [path.basename(fresh)]);
+});
+
+test('cold requests share one directory scan, warm hits skip it and restart cleanup is selective', async t => {
+  const { root, add } = isolatedCache(t);
+  const sources = Array.from({ length: 40 }, (_, i) => add(i + '.jpg'));
+  let calls = 0;
+  const options = { resize: async () => Buffer.from(String(++calls)) };
+  const cache = new thumbs.ThumbCache(root, options);
+  const scan = t.mock.method(cache, 'scan');
+  const first = await Promise.all(sources.map(source => cache.fileFor(...source)));
+  assert.equal(scan.mock.callCount(), 1);
+  assert.equal(calls, sources.length);
+  const reopened = new thumbs.ThumbCache(root, options);
+  const rescan = t.mock.method(reopened, 'scan');
+  assert.deepEqual(await Promise.all(sources.map(source => reopened.fileFor(...source))), first);
+  assert.equal(rescan.mock.callCount(), 0);
+  const unrelated = path.join(cache.folder, '0.jpg.user-copy.jpg');
+  fs.writeFileSync(unrelated, 'keep');
+  add('0.jpg', 'new length');
+  const changed = await reopened.fileFor(...sources[0]);
+  assert.notEqual(changed, first[0]);
+  assert.ok(!fs.existsSync(first[0]));
+  assert.equal(fs.readFileSync(unrelated, 'utf8'), 'keep');
+  fs.truncateSync(first[1], 0);
+  assert.equal(await reopened.fileFor(...sources[1]), first[1]);
+  assert.ok(fs.statSync(first[1]).size > 0);
+  assert.equal(rescan.mock.callCount(), 1);
+  assert.equal(calls, sources.length + 2);
+});
+
+test('cache write failures fall back to the original and can be retried without leftover temporary files', async t => {
+  const { root, add } = isolatedCache(t);
+  const source = add('sample.jpg');
+  const cache = new thumbs.ThumbCache(root, { resize: async () => Buffer.from('thumbnail') });
+  const target = path.join(cache.folder, thumbs.cacheName(source[1], fs.statSync(source[0])));
+  fs.mkdirSync(target, { recursive: true });
+  assert.equal(await cache.fileFor(...source), source[0]);
+  assert.deepEqual(fs.readdirSync(cache.folder), [path.basename(target)]);
+  fs.rmdirSync(target);
+  assert.equal(await cache.fileFor(...source), target);
+  assert.equal(fs.readFileSync(target, 'utf8'), 'thumbnail');
+  assert.equal(cache.pending.size, 0);
+});
+
+test('different Unicode filenames with identical sizes and dates never share a cache entry', () => {
+  const stat = { size: 100, mtimeMs: 500 };
+  assert.notEqual(thumbs.cacheName('assets/skins/甲.jpg', stat), thumbs.cacheName('assets/skins/乙.jpg', stat));
+  assert.equal(thumbs.cacheName('assets/skins/060.jpg', stat), '060.jpg.100-500.jpg');
+});

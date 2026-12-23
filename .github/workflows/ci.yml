@@ -5,6 +5,11 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      stage_draft:
+        description: Upload the tested Windows package to the matching release draft (main only)
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -25,3 +30,64 @@ jobs:
         run: node scripts/check-version.mjs "${{ github.ref_name }}"
       - run: npm test
       - run: npm run validate
+
+  portable:
+    if: github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - id: build
+        run: |
+          npm run release:pack
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "version=$((Get-Content package.json -Raw | ConvertFrom-Json).version)" >> $env:GITHUB_OUTPUT
+      - name: Test the extracted portable app offline
+        run: ./scripts/test-portable.ps1
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: portable
+          path: .local-tools/release/*.zip*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: desktop-evidence
+          path: verification/desktop-*.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  stage:
+    if: github.event_name == 'workflow_dispatch' && inputs.stage_draft && github.ref == 'refs/heads/main'
+    needs: portable
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Attach verified files to an existing draft without publishing or replacing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.portable.outputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release view "v$VERSION" --json isDraft,targetCommitish |
+            jq -e --arg sha "$GITHUB_SHA" '.isDraft and .targetCommitish == $sha'
+          gh run download "$GITHUB_RUN_ID" -n portable
+          zip="azurlane-l2d-gallery-$VERSION-win-x64.zip"
+          test "$(sha256sum "$zip")" = "$(cat "$zip.sha256")"
+          gh release upload "v$VERSION" "$zip" "$zip.sha256"

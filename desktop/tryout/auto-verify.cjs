@@ -14,7 +14,13 @@ function loadStore(libraryRoot) {
   const file = path.join(libraryRoot, STORE);
   try {
     const value = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (value?.schemaVersion !== 1 || !Array.isArray(value.records) || typeof value.attempts !== 'object')
+    if (
+      value?.schemaVersion !== 1 ||
+      !Array.isArray(value.records) ||
+      !value.attempts ||
+      Array.isArray(value.attempts) ||
+      typeof value.attempts !== 'object'
+    )
       throw new Error('format');
     return value;
   } catch (error) {
@@ -42,12 +48,14 @@ function pendingSkins(catalog, availability, store, { now = Date.now(), retryDay
   const reviewIds = new Set(availability.filter(row => row.status === 'review').map(row => row.id));
   return catalog.skins
     .filter(skin => reviewIds.has(skin.id) && !verified.has(skin.id))
-    .filter(skin => {
-      const at = Date.parse(store.attempts[skin.id]?.at || '');
-      return !(at > now - retryDays * 86400000);
+    .map(skin => {
+      const at = Date.parse(store.attempts[skin.id]?.at);
+      return { skin, at: Number.isFinite(at) ? at : -Infinity };
     })
-    .sort((a, b) => b.releaseDate.localeCompare(a.releaseDate))
-    .slice(0, limit);
+    .filter(entry => entry.at <= now - retryDays * 86400000)
+    .sort((a, b) => a.at - b.at || b.skin.releaseDate.localeCompare(a.skin.releaseDate))
+    .slice(0, limit)
+    .map(entry => entry.skin);
 }
 
 // Records a lookup outcome; only exact matches become records.

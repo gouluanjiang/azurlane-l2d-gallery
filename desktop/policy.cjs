@@ -23,12 +23,22 @@ function releasePage(value) {
   if (url.hostname !== 'github.com' || url.search || url.hash || !/^\/gouluanjiang\/azurlane-l2d-gallery\/releases\/tag\/[^/]+$/.test(url.pathname)) throw new Error('不是本仓库的发行页');
   return url.href;
 }
+const applicationFiles = new Set([
+  'desktop/gallery-view.js',
+  'desktop/renderer.js',
+  'desktop/desktop.css',
+  'desktop/icon.png',
+  'desktop/tryout/index.html',
+  'desktop/tryout/player.css',
+  'desktop/tryout/player.js',
+  'desktop/thumbnailer.html',
+  'desktop/thumbnail-worker.js'
+]);
 function localResource(value, libraryRoot, appRoot) {
   const url = new URL(value);
   if (url.protocol !== 'l2d:' || url.hostname !== 'gallery' || url.username || url.password || url.port) throw new Error('无效页面');
   let relative = decodeURIComponent(url.pathname).replace(/^\//, '');
   if (!relative || relative === 'index.html') return path.join(appRoot, 'index.html');
-  const applicationFiles = new Set(['desktop/renderer.js','desktop/desktop.css','desktop/icon.png','desktop/tryout/index.html','desktop/tryout/player.css','desktop/tryout/player.js','desktop/thumbnailer.html','desktop/thumbnail-worker.js']);
   if (applicationFiles.has(relative)) return path.join(appRoot, relative);
   if (relative !== 'data/skins-data.js' && !relative.startsWith('assets/')) throw new Error('文件不可访问');
   if (relative.split('/').some(part => !part || part === '.' || part === '..' || /[\\:\x00-\x1f]/.test(part) || /[. ]$/.test(part))) throw new Error('无效路径');

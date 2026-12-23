@@ -4,16 +4,20 @@
 <body class="entering">
   <header class="topbar">
     <button class="iconbtn" id="back-gallery" type="button" aria-label="返回图鉴（Esc）" title="返回图鉴（Esc）" data-icon="back"></button>
-    <button class="who" id="choose-skin" type="button" title="切换皮肤" aria-label="切换皮肤">
+    <button class="who" id="choose-skin" type="button" disabled title="切换皮肤" aria-label="切换皮肤">
       <img id="selected-art" alt="">
       <span class="who-text"><strong id="selected-title">正在准备皮肤…</strong><small id="selected-meta"></small></span>
       <span class="who-swap" data-icon="swap"></span>
     </button>
     <span id="form-switch" class="form-switch" role="group" aria-label="模型形态" hidden></span>
-    <div class="load-state" role="status" aria-live="polite"><i id="state-dot"></i><strong id="state-message">正在准备试玩台…</strong><span id="elapsed" class="num"></span></div>
+    <div class="load-state" role="status" aria-live="polite">
+      <i id="state-dot"></i>
+      <span class="state-copy"><strong id="state-message">正在准备试玩台…</strong><span id="favorite-warning"></span></span>
+      <span id="elapsed" class="num"></span>
+    </div>
     <div class="player-tools">
-      <button class="iconbtn" id="prev-skin" type="button" aria-label="上一款" title="上一款" data-icon="left"></button>
-      <button class="iconbtn" id="next-skin" type="button" aria-label="下一款" title="下一款" data-icon="right"></button>
+      <button class="iconbtn" id="prev-skin" type="button" disabled aria-label="上一款" title="上一款" data-icon="left"></button>
+      <button class="iconbtn" id="next-skin" type="button" disabled aria-label="下一款" title="下一款" data-icon="right"></button>
       <span class="sep"></span>
       <button class="iconbtn" id="favorite" type="button" aria-pressed="false" aria-label="收藏" title="收藏" data-icon="star" hidden></button>
       <button class="iconbtn" id="mute" type="button" aria-pressed="false" aria-label="静音" title="静音"></button>
@@ -51,5 +55,6 @@
       <p id="picker-empty" hidden>没有符合条件的皮肤。试试其他关键词或年份。</p>
     </div>
   </dialog>
+  <script src="../gallery-view.js"></script>
   <script src="player.js"></script>
 </body></html>

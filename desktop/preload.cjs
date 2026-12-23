@@ -7,8 +7,7 @@ contextBridge.exposeInMainWorld('l2dDesktop', {
   setFavorite: (id, on) => ipcRenderer.invoke('l2d:favorite-set', id, on),
   settings: () => ipcRenderer.invoke('l2d:settings'),
   setSettings: patch => ipcRenderer.invoke('l2d:settings-set', patch),
-  samples: () => ipcRenderer.invoke('l2d:samples'),
-  availability: () => ipcRenderer.invoke('l2d:availability'),
+  tryoutCatalog: () => ipcRenderer.invoke('l2d:tryout-catalog'),
   openSample: id => ipcRenderer.invoke('l2d:sample', id),
   tryoutState: () => ipcRenderer.invoke('l2d:tryout-state'),
   onTryout: callback => {
