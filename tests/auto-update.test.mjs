@@ -84,3 +84,58 @@ test('a stalled page is reopened through the other accepted address of the same 
   assert.equal(fromNew, 'https://l2d.su/cn/skins/299034/'); assert.equal(fromOld, 'https://l2d.su/azurlane/skins/299034/');
   for (const url of [fromNew, fromOld, alternateModelUrl('', sample)]) assert.equal(allowedModelUrl(url, sample), true);
 });
+
+test('new and least recently checked skins get a turn even on infrequent starts', () => {
+  const skins = Array.from({length:21}, (_,i) => ({id:'s'+i,releaseDate:'2026-10-'+String(25-i).padStart(2,'0'),status:'review'}));
+  const store = {records:[], attempts:{}};
+  const first = Date.UTC(2026,10,1);
+  for(let i=0;i<20;i++) store.attempts[skins[i].id]={at:new Date(first-i*1000).toISOString()};
+  const batch = auto.pendingSkins({skins},skins,store,{now:first+4*86400000});
+  assert.equal(batch.length,20);
+  assert.equal(batch[0].id,'s20');
+  assert.equal(batch[1].id,'s19');
+  assert.equal(batch.at(-1).id,'s1');
+});
+
+for (const syncFailed of [false,true]) for (const lookupFailed of [false,true]) {
+  test(`independent sync and lookup outcomes (syncFailed=${syncFailed}, lookupFailed=${lookupFailed})`, async () => {
+    const {checkModels} = require('../desktop/auto-update.cjs');
+    const sync = {phase:syncFailed?'error':'success',message:syncFailed?'同步失败':'新增 2 款',lines:['sync log']};
+    const states = [];
+    const opened = await checkModels({
+      sync,pending:[synced],publish:state=>states.push(state),
+      verify:async (skins,{progress})=>{
+        progress('lookup log');
+        if (lookupFailed) throw new Error('offline');
+        return {opened:skins,unresolved:[]};
+      }
+    });
+    const final = states.at(-1);
+    assert.equal(states[0].phase,'running');
+    assert.equal(final.phase,syncFailed||lookupFailed?'error':'success');
+    assert.ok(final.message.includes(sync.message));
+    assert.ok(final.message.includes(lookupFailed?'offline':'开放 1 款'));
+    assert.ok(final.lines.includes('sync log') && final.lines.includes('lookup log'));
+    assert.equal(opened,lookupFailed?0:1);
+  });
+}
+
+test('broken preferences neither re-enable automatic network requests nor get overwritten', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(),'gallery-prefs-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const {readSettings,writeSettings} = require('../desktop/auto-update.cjs').updateSettings(root);
+  assert.equal(readSettings().autoSync,true);
+  writeSettings({autoSync:false,autoTryout:false});
+  writeSettings({lastAutoSync:'2026-12-03T00:00:00.000Z'});
+  assert.equal(readSettings().autoSync,false);
+  const file = path.join(root,'.desktop-data/auto-update.json');
+  for (const raw of ['{','null','[]','{"autoSync":"false"}']) {
+    fs.writeFileSync(file,raw);
+    const loaded = readSettings();
+    assert.equal(loaded.autoSync,false);
+    assert.equal(loaded.autoTryout,false);
+    assert.ok(loaded.error);
+    assert.throws(()=>writeSettings({autoSync:true}));
+    assert.equal(fs.readFileSync(file,'utf8'),raw);
+  }
+});

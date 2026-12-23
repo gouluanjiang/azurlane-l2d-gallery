@@ -99,12 +99,13 @@
     if(playable)b.addEventListener('click',()=>{picker.close();selectSample(row.id);});
     return b;
   }
+  const byId=new Map(), searchTerms=new Map();
+  const byName=new Intl.Collator('zh-CN').compare;
+  const newest=(a,b)=>b.releaseDate.localeCompare(a.releaseDate)||byName(a.character,b.character);
   function renderPicker() {
     const query=$('skin-search').value.trim().toLocaleLowerCase(), year=$('skin-year').value;
-    const rows=availability.filter(s=>(year==='all'||s.releaseDate.startsWith(year+'-'))&&(!favoritesOnly||favorites?.has(s.id))&&`${s.character} ${s.name}`.toLocaleLowerCase().includes(query))
-      .sort((a,b)=>(a.status==='playable'?0:1)-(b.status==='playable'?0:1)||b.releaseDate.localeCompare(a.releaseDate)||a.character.localeCompare(b.character,'zh-CN'));
+    const rows=availability.filter(s=>(year==='all'||s.releaseDate.startsWith(year+'-'))&&(!favoritesOnly||favorites?.has(s.id))&&(!query||searchTerms.get(s.id).includes(query)));
     $('samples').replaceChildren(...rows.map(choice));
-    const byId=new Map(availability.map(s=>[s.id,s]));
     const recent=recentIds().map(id=>byId.get(id)).filter(s=>s?.status==='playable');
     $('recent-box').hidden=Boolean(query)||year!=='all'||favoritesOnly||!recent.length;
     $('recent-list').replaceChildren(...($('recent-box').hidden?[]:recent.map(choice)));
@@ -211,8 +212,13 @@
   renderState({phase:'connecting',message:'正在准备试玩台…',elapsedMs:0});
   api.init().then(async data=>{
     // Newest first: the order of the picker and of the previous / next buttons.
-    samples=[...data.samples].sort((a,b)=>b.releaseDate.localeCompare(a.releaseDate)||a.character.localeCompare(b.character,'zh-CN'));
-    availability=data.availability;favorites=Array.isArray(data.favorites)?new Set(data.favorites):null;
+    samples=[...data.samples].sort(newest);
+    availability=[...data.availability].sort((a,b)=>Number(b.status==='playable')-Number(a.status==='playable')||newest(a,b));
+    for(const row of availability){
+      byId.set(row.id,row);
+      searchTerms.set(row.id,`${row.character} ${row.name}`.toLocaleLowerCase());
+    }
+    favorites=Array.isArray(data.favorites)?new Set(data.favorites):null;
     const years=[...new Set(availability.map(s=>s.releaseDate.slice(0,4)))].sort().reverse();
     for(const year of years){const option=document.createElement('option');option.value=year;option.textContent=year;$('skin-year').append(option);}
     const waiting=availability.length-samples.length;

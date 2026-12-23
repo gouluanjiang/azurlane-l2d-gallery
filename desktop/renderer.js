@@ -63,7 +63,13 @@
 
   // Favorites live in .desktop-data/favorites.json.
   if (api.favorites && page.enableFavorites) {
-    api.favorites().then(ids => page.enableFavorites(ids, (id, on) => api.setFavorite(id, on))).catch(() => {});
+    const warning = dialog('desktop-favorite-warning', `${heading('收藏暂时不可用', '关闭提示')}
+      <p>本次操作未保存。请检查磁盘空间和 .desktop-data/favorites.json。若文件损坏，请先保留原文件，再用同目录的 favorites.json.bak（如有）恢复，随后重启图鉴。</p>`);
+    const warn = () => { if (!warning.open) warning.showModal(); };
+    api.favorites().then(ids => page.enableFavorites(ids, async (id, on) => {
+      try { return await api.setFavorite(id, on); }
+      catch (error) { warn(); throw error; }
+    })).catch(warn);
     api.onFavorites?.(ids => page.setFavorites(ids));
   }
 
@@ -92,7 +98,7 @@
   };
   api.onTryout?.(showTryout);
   api.tryoutState?.().then(showTryout).catch(() => {});
-  Promise.all([api.samples(), api.availability().catch(() => [])]).then(([samples, rows]) => {
+  api.tryoutCatalog().then(({samples, rows}) => {
     if (!samples.length) return;
     page.enableTryout({
       playable: new Map(samples.map(sample => [sample.id, sample])),
@@ -105,11 +111,22 @@
     const showSettings = value => {
       $('desktop-auto-sync').checked = value.autoSync; $('desktop-auto-tryout').checked = value.autoTryout;
       const when = iso => iso ? new Date(iso).toLocaleString('zh-CN') : '尚未进行';
-      $('desktop-auto-status').textContent = `上次自动检查：${when(value.lastAutoSync)}；上次查找试玩模型：${when(value.lastAutoTryout)}`;
+      $('desktop-auto-sync').disabled = $('desktop-auto-tryout').disabled = Boolean(value.error);
+      $('desktop-auto-status').textContent = value.error || `上次自动检查：${when(value.lastAutoSync)}；上次查找试玩模型：${when(value.lastAutoTryout)}`;
     };
     api.settings().then(showSettings).catch(() => {});
     for (const [id, key] of [['desktop-auto-sync', 'autoSync'], ['desktop-auto-tryout', 'autoTryout']])
-      $(id).addEventListener('change', event => api.setSettings({ [key]: event.target.checked }).then(showSettings).catch(showError));
+      $(id).addEventListener('change', async event => {
+        const input = event.target;
+        input.disabled = true;
+        try { showSettings(await api.setSettings({ [key]: input.checked })); }
+        catch (error) {
+          input.checked = !input.checked;
+          input.disabled = false;
+          $('desktop-auto-status').textContent = '设置未保存，请检查目录写入权限。';
+          showError(error);
+        }
+      });
   } else settings.querySelector('.desktop-auto-settings').hidden = true;
 
   const log = $('desktop-log');

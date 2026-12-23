@@ -392,6 +392,7 @@ function updatePageMeta(data){
   }
 }
 // One collator for every sort comparison (String#localeCompare with a locale builds one per call).
+const searchTerms=new Map();
 const byName=new Intl.Collator('zh-CN').compare;
 const byText=(a,b)=>a<b?-1:a>b?1:0;
 function sortedView(){
@@ -401,8 +402,7 @@ function sortedView(){
     const matchesYear=state.year==='all'||skin.releaseDate.startsWith(state.year+'-');
     const matchesType=state.type==='all'||skin.type===state.type;
     const matchesFavorite=!state.favoritesOnly||isFavorite(skin);
-    const haystack=(skin.character+' '+skin.name).toLocaleLowerCase('zh-CN');
-    return matchesFilter&&matchesYear&&matchesType&&matchesFavorite&&haystack.includes(term);
+    return matchesFilter&&matchesYear&&matchesType&&matchesFavorite&&(!term||searchTerms.get(skin.id).includes(term));
   });
   return view.sort((a,b)=>{
     if(state.sort==='date-desc') return byText(b.releaseDate,a.releaseDate)||byName(a.character,b.character);
@@ -845,7 +845,11 @@ window.l2dGallery={
 };
 try{
   const data=validateData(window.L2D_SKINS_DATA);
-  skins=data.skins; skinById=new Map(skins.map(skin=>[skin.id,skin]));
+  skins=data.skins;
+  for(const skin of skins){
+    skinById.set(skin.id,skin);
+    searchTerms.set(skin.id,(skin.character+' '+skin.name).toLocaleLowerCase('zh-CN'));
+  }
   updatePageMeta(data);
   selected=skinById.get(saved.selected)||null;
   render({animate:false});

@@ -135,7 +135,7 @@ class TryoutManager {
       selectedId: this.selected.id,
       state: this.model.state,
       notes: this.notes.get(this.selected.id),
-      favorites: this.favorites ? this.favorites.list() : null
+      favorites: this.favorites ? this.favorites.listOrNull() : null
     }));
     handle('select', async id => {
       this.selected = this.requireSample(id);

@@ -108,40 +108,12 @@ function authorized(event) {
   )
     throw new Error('无效操作来源');
 }
-// Per-computer preferences for automatic updates (shown in 设置).
-const settingsFile = () => path.join(libraryRoot, '.desktop-data/auto-update.json');
-function readSettings() {
-  let value = {};
-  try {
-    value = JSON.parse(fs.readFileSync(settingsFile(), 'utf8'));
-  } catch {
-    /* defaults below */
-  }
-  return {
-    autoSync: value.autoSync !== false,
-    autoTryout: value.autoTryout !== false,
-    lastAutoSync: value.lastAutoSync || null,
-    lastAutoTryout: value.lastAutoTryout || null,
-    lastReleaseCheck: value.lastReleaseCheck || null,
-    latestRelease: value.latestRelease || null
-  };
-}
-function writeSettings(patch) {
-  const next = { ...readSettings(), ...patch },
-    file = settingsFile(),
-    temp = `${file}.tmp`;
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(temp, JSON.stringify(next, null, 2) + '\n');
-  fs.renameSync(temp, file);
-  return next;
-}
-let finishedUpdate = null;
+const { updateSettings, checkModels } = require('./auto-update.cjs');
+const { readSettings, writeSettings } = updateSettings(libraryRoot);
 function startUpdate(operation, { auto = false } = {}) {
   if (!['sync', 'check', 'rollback'].includes(operation)) throw new Error('未知操作');
-  if (worker) return { started: false, busy: true };
-  const done = new Promise(resolve => {
-    finishedUpdate = resolve;
-  });
+  if (worker || job.phase === 'running') return { started: false, busy: true };
+  const { promise: done, resolve: finishedUpdate } = Promise.withResolvers();
   const script = operation === 'check' ? 'check-updates.mjs' : 'sync.mjs';
   const args = operation === 'check' ? ['--apply-local'] : operation === 'rollback' ? ['--rollback'] : ['--public'];
   job = {
@@ -162,14 +134,22 @@ function startUpdate(operation, { auto = false } = {}) {
   notify();
   const env = { ...process.env, L2D_DATA_ROOT: libraryRoot };
   delete env.ELECTRON_RUN_AS_NODE;
-  worker = utilityProcess.fork(path.join(__dirname, 'worker.cjs'), [script, ...args], {
-    cwd: libraryRoot,
-    env,
-    stdio: 'pipe',
-    serviceName: '图鉴更新'
-  });
+  try {
+    worker = utilityProcess.fork(path.join(__dirname, 'worker.cjs'), [script, ...args], {
+      cwd: libraryRoot,
+      env,
+      stdio: 'pipe',
+      serviceName: '图鉴更新'
+    });
+  } catch (error) {
+    job = { ...job, phase: 'error', message: `无法启动更新：${error.message}` };
+    notify();
+    return { started: false, busy: false };
+  }
   let output = '';
+  const activeWorker = worker;
   const receive = bytes => {
+    if (worker !== activeWorker) return;
     output = (output + bytes.toString('utf8')).slice(-24000);
     job.lines = output.split(/\r?\n/).filter(Boolean).slice(-70);
     notify();
@@ -183,7 +163,7 @@ function startUpdate(operation, { auto = false } = {}) {
     try {
       if (code === 0) {
         const result = readJson(operation === 'check' ? 'data/update-report.json' : 'data/sync-status.json');
-        const total = currentState().total;
+        const total = readJson('data/catalog.json').skins.length;
         const added = result.added ?? result.newCount ?? 0,
           repaired = result.repaired ?? 0;
         job = {
@@ -203,7 +183,7 @@ function startUpdate(operation, { auto = false } = {}) {
         notify();
         // An automatic check reloads the page only when something changed (see autoUpdate).
         if (!auto && window && !window.isDestroyed()) window.webContents.reload();
-        finishedUpdate?.({ ok: true, added, repaired });
+        finishedUpdate({ ok: true, added, repaired });
       } else {
         job = {
           ...job,
@@ -221,12 +201,12 @@ function startUpdate(operation, { auto = false } = {}) {
         }
         notify();
         if (!auto && repaired && window && !window.isDestroyed()) window.webContents.reload();
-        finishedUpdate?.({ ok: false, added: 0, repaired });
+        finishedUpdate({ ok: false, added: 0, repaired });
       }
     } catch (error) {
       job = { ...job, phase: 'error', message: `读取更新结果失败：${error.message}` };
       notify();
-      finishedUpdate?.({ ok: false, added: 0 });
+      finishedUpdate({ ok: false, added: 0 });
     }
   });
   return { started: true, done };
@@ -234,14 +214,14 @@ function startUpdate(operation, { auto = false } = {}) {
 
 // Asks GitHub for the latest release (one request, only with 自动更新 on, at most every 12 h).
 // Failures stay silent and are retried on the next start; the notice never downloads anything.
-async function checkRelease() {
-  if (!releaseCheck.checkDue(readSettings())) return;
+async function checkRelease(settings) {
+  if (!releaseCheck.checkDue(settings)) return;
   const latest = await releaseCheck.fetchLatestRelease({
     fetchImpl: (url, options) => net.fetch(url, options),
     userAgent: `AzurLaneL2DGallery/${app.getVersion()}`
   });
-  writeSettings({ lastReleaseCheck: new Date().toISOString(), latestRelease: latest });
-  const notice = releaseCheck.noticeFrom(readSettings(), app.getVersion());
+  const next = writeSettings({ lastReleaseCheck: new Date().toISOString(), latestRelease: latest });
+  const notice = releaseCheck.noticeFrom(next, app.getVersion());
   if (window && !window.isDestroyed()) window.webContents.send('l2d:release', notice);
 }
 
@@ -250,67 +230,46 @@ async function checkRelease() {
 async function autoUpdate() {
   const settings = readSettings(),
     now = Date.now();
-  checkRelease().catch(() => {
+  if (settings.error) throw new Error(settings.error);
+  checkRelease(settings).catch(() => {
     /* no notice this time; retried on the next start */
   });
+  let sync;
   let added = 0,
     repaired = 0,
     opened = 0;
   if (settings.autoSync && !(Date.parse(settings.lastAutoSync || '') > now - 12 * 3600000)) {
     const started = startUpdate('sync', { auto: true });
-    if (started.started) {
-      const result = await started.done;
-      repaired = result.repaired ?? 0;
-      if (result.ok) {
-        writeSettings({ lastAutoSync: new Date().toISOString() });
-        added = result.added;
-      }
+    if (!started.started) return;
+    const result = await started.done;
+    sync = job;
+    repaired = result.repaired ?? 0;
+    if (result.ok) {
+      writeSettings({ lastAutoSync: new Date().toISOString() });
+      added = result.added;
     }
   }
-  if (settings.autoTryout && tryout && !worker) {
+  if (settings.autoTryout && tryout && !worker && (!sync || readSettings().autoTryout)) {
     const auto = require('./tryout/auto-verify.cjs');
-    tryout.refreshCatalog(readJson('data/catalog.json'));
-    const pending = auto.pendingSkins(readJson('data/catalog.json'), tryout.availability, auto.loadStore(libraryRoot));
+    const catalog = readJson('data/catalog.json');
+    tryout.refreshCatalog(catalog);
+    const pending = auto.pendingSkins(catalog, tryout.availability, auto.loadStore(libraryRoot));
     if (pending.length) {
-      job = {
-        phase: 'running',
-        operation: 'tryout',
-        auto: true,
-        message: `正在为 ${pending.length} 款待核对皮肤查找试玩模型…`,
-        lines: []
-      };
-      notify();
-      try {
-        const result = await new auto.AutoVerifier({ libraryRoot }).verify(pending, {
-          progress: line => {
-            job.lines = [...job.lines, line].slice(-70);
-            job.message = line;
-            notify();
-          }
-        });
-        opened = result.opened.length;
-        job = {
-          ...job,
-          phase: 'success',
-          message: opened
-            ? `试玩台已自动开放 ${opened} 款新皮肤${result.unresolved.length ? `，${result.unresolved.length} 款仍待核对` : ''}`
-            : `${result.unresolved.length} 款新皮肤暂未找到试玩模型，之后会再试`,
-          lines: [...job.lines, ...result.unresolved.map(s => `待核对：${s.character}「${s.name}」 ${s.reason}`)]
-        };
-      } catch (error) {
-        job = { ...job, phase: 'error', message: `试玩模型自动核对未完成：${error.message}` };
-      }
-      notify();
+      opened = await checkModels({
+        sync,
+        pending,
+        verify: (skins, options) => new auto.AutoVerifier({ libraryRoot }).verify(skins, options),
+        publish: status => {
+          job = status;
+          notify();
+        }
+      });
       writeSettings({ lastAutoTryout: new Date().toISOString() });
-      tryout.refreshCatalog(readJson('data/catalog.json'));
+      tryout.refreshCatalog(catalog);
     }
   }
   if ((added || repaired || opened) && window && !window.isDestroyed()) {
-    const message = job;
-    window.webContents.once('did-finish-load', () => {
-      job = message;
-      notify();
-    });
+    window.webContents.once('did-finish-load', notify);
     window.webContents.reload();
   }
 }
@@ -528,15 +487,10 @@ else {
           }
         });
       }
-      ipcMain.handle('l2d:samples', event => {
+      ipcMain.handle('l2d:tryout-catalog', event => {
         authorized(event);
         tryout?.refreshCatalog(readJson('data/catalog.json'));
-        return tryout?.samples || [];
-      });
-      ipcMain.handle('l2d:availability', event => {
-        authorized(event);
-        tryout?.refreshCatalog(readJson('data/catalog.json'));
-        return tryout?.availability || [];
+        return { samples: tryout?.samples || [], rows: tryout?.availability || [] };
       });
       ipcMain.handle('l2d:tryout-state', event => {
         authorized(event);
@@ -553,7 +507,13 @@ else {
         setTimeout(
           () =>
             autoUpdate().catch(error => {
-              job = { ...job, phase: 'error', message: `自动更新未完成：${error.message}` };
+              const message = `自动更新未完成：${error.message}`;
+              job = {
+                ...job,
+                phase: 'error',
+                message: job.phase === 'error' ? `${job.message} · ${message}` : message,
+                lines: [...job.lines, message]
+              };
               notify();
             }),
           5000
