@@ -41,6 +41,16 @@ exports.run = async ({window,libraryRoot,errors,currentState,liveSync}) => {
   await evaluate("document.querySelector('[data-open-artwork]').click()");
   const original = await until(()=>evaluate("(()=>{const i=document.querySelector('#guideImage');return !document.querySelector('#guideModal').hidden&&i.complete&&i.naturalWidth?{width:i.naturalWidth,height:i.naturalHeight,src:i.getAttribute('src'),alt:i.alt}:null})()"),'打开高清原图');
   assert.equal(original.width,1000); assert.equal(original.height,1500);
+  const zoom = await evaluate(`(()=>{
+    const image=document.querySelector('#guideImage'), fitted=image.offsetWidth;
+    const toggle=()=>{
+      image.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,clientX:innerWidth/2,clientY:innerHeight/2}));
+      return Math.round(image.getBoundingClientRect().width);
+    };
+    return {fitted,actual:toggle(),restored:toggle()};
+  })()`);
+  assert.equal(zoom.actual,original.width);
+  assert.equal(zoom.restored,zoom.fitted);
   // Every skin, including one that used to have a guide, offers the video search and shows only its artwork.
   assert.equal(await evaluate("!document.querySelector('#searchVideo').hidden"),true);
   await evaluate("document.querySelector('#guideClose').click();document.querySelector('#search').value='清凉的甜蜜滋味';document.querySelector('#search').dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('[data-open-artwork]').click()");

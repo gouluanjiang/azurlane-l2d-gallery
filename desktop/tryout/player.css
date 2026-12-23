@@ -111,4 +111,4 @@ dialog::backdrop{background:#03060bcc;animation:fade .25s ease}
 #picker-empty{padding:60px 0;color:var(--muted);text-align:center}
 
 @media(max-width:1250px){.who small{max-width:150px}#elapsed{display:none}.iconbtn{width:33px}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after,dialog::backdrop{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

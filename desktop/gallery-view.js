@@ -70,6 +70,30 @@ globalThis.GalleryView = (() => {
         return null;
     }
   }
+  // Zoom 1 always fits the stage. On resize retain an explicit zoom's
+  // rendered pixel width until the new minimum scale overtakes it.
+  function artworkFrame(natural, stageW, stageH, keepWidth = 0) {
+    const scale = Math.min(Math.max(1, stageW - 16) / natural.w, Math.max(1, stageH - 16) / natural.h, 1);
+    const w = natural.w * scale,
+      h = natural.h * scale;
+    return { w, h, stageW, stageH, zoom: Math.max(1, Math.min(keepWidth / w, 3 / scale)) };
+  }
+
+  function clampPan(offset, extent, stage) {
+    const limit = (extent - stage) / 2;
+    if (limit <= 0) return 0;
+    return Math.max(-limit, Math.min(limit, offset));
+  }
+
+  // Keep the same image point below the cursor or the moving pinch midpoint.
+  function zoomPan(start, zoom, point = start) {
+    const ratio = zoom / start.zoom;
+    return {
+      panX: point.x + (start.panX - start.x) * ratio,
+      panY: point.y + (start.panY - start.y) * ratio
+    };
+  }
+
   // Both views accept plain title attributes, including dynamically created
   // controls. Watch for changes only while a tooltip is pending or visible.
   function installTooltips() {
@@ -144,5 +168,5 @@ globalThis.GalleryView = (() => {
     document.documentElement.addEventListener('pointerleave', hide);
     window.addEventListener('blur', hide);
   }
-  return { searchIndex, createList, cardIndex, favoriteWriter, installTooltips };
+  return { searchIndex, createList, cardIndex, favoriteWriter, installTooltips, artworkFrame, clampPan, zoomPan };
 })();

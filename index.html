@@ -178,7 +178,7 @@
     @media (max-width:1300px) { #search { width:150px; } #search:focus { width:190px; } }
     @media (max-width:900px) { .cols { grid-template-columns:minmax(0,1fr); } .detail, #viewToggle { display:none; } .brand span { display:none; } .results { display:none; } .guide-stage { inset:58px 8px 86px; } .viewer-nav { width:44px; z-index:3; } }
     @media (max-width:640px) { #search, #search:focus { width:96px; } .seg button { padding:0 10px; } .grid, body.wide .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-    @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms!important; animation-delay:0s!important; transition-duration:.01ms!important; } }
+    @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
   </style>
 </head>
 <body>
@@ -333,8 +333,8 @@ const thumbPath=skin=>useThumbs?'thumbs/'+skin.artworkPath:skin.artworkPath;
 const NEW_DAYS=60;
 let skins=[],skinById=new Map(),currentView=[],newSince='',selected=null;
 let guideReturnFocus=null,activeViewer=null,imageReady=false,closing=null;
-let zoom=1,panX=0,panY=0,dragMoved=false,base={w:1,h:1},natural={w:1000,h:1500};
-let pinchStartDistance=0,pinchStartZoom=1;
+let zoom=1,panX=0,panY=0,dragMoved=false,base={w:1,h:1,stageW:1,stageH:1},natural={w:1000,h:1500};
+let pinch;
 const pointers=new Map();
 const searchUrl=(c,s)=>`https://search.bilibili.com/all?keyword=${encodeURIComponent('碧蓝航线 '+c+' '+s+' L2D 彩蛋 教程')}`;
 const isNew=skin=>skin.releaseDate>=newSince;
@@ -518,11 +518,14 @@ function updateGrid(next){
   currentView=next;
   return true;
 }
-function paintControls(){
+function alignFilterThumb(){
   const mode=state.favoritesOnly?$('#favoritesOnly'):$(`[data-filter="${state.filter}"]`);
-  document.querySelectorAll('[data-filter]').forEach(button=>button.classList.toggle('active',button===mode));
-  $('#favoritesOnly').classList.toggle('active',state.favoritesOnly); $('#favoritesOnly').setAttribute('aria-pressed',String(state.favoritesOnly));
   const thumb=$('.seg-thumb'); thumb.style.width=mode.offsetWidth+'px'; thumb.style.transform=`translateX(${mode.offsetLeft}px)`;
+}
+function paintControls(){
+  document.querySelectorAll('[data-filter]').forEach(button=>button.classList.toggle('active',!state.favoritesOnly&&button.dataset.filter===state.filter));
+  $('#favoritesOnly').classList.toggle('active',state.favoritesOnly); $('#favoritesOnly').setAttribute('aria-pressed',String(state.favoritesOnly));
+  alignFilterThumb();
   document.querySelectorAll('[data-type]').forEach(node=>{ const on=node.dataset.type===state.type; node.classList.toggle('active',on); node.setAttribute('aria-pressed',String(on)); });
   document.querySelectorAll('[data-year]').forEach(node=>node.classList.toggle('active',node.dataset.year===state.year));
   document.querySelectorAll('[data-sort]').forEach(node=>node.classList.toggle('active',node.dataset.sort===state.sort));
@@ -617,25 +620,31 @@ function playSkin(skin){ if(skin&&isPlayable(skin)) tryout.open(skin.id); }
 
 /* ----- 原图查看器 ----- */
 function applyGuideTransform(){
+  panX=GalleryView.clampPan(panX,base.w*zoom,base.stageW);
+  panY=GalleryView.clampPan(panY,base.h*zoom,base.stageH);
   viewerFrame.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;
   guideStage.classList.toggle('zoomed',zoom>1.005);
-  zoomLabel.textContent=!imageReady?'加载中':zoom<=1.005?'适应':`${Math.round(zoom*base.w/natural.w*100)}%`;
+  const label=!imageReady?'加载中':zoom<=1.005?'适应':`${Math.round(zoom*base.w/natural.w*100)}%`;
+  if(zoomLabel.textContent!==label) zoomLabel.textContent=label;
 }
-// Fits the picture into the stage; zoom 1 means "fits the window".
 function layoutGuide(){
-  const width=Math.max(1,guideStage.clientWidth-16),height=Math.max(1,guideStage.clientHeight-16);
-  const scale=Math.min(width/natural.w,height/natural.h,1);
-  base={w:natural.w*scale,h:natural.h*scale};
-  Object.assign(viewerFrame.style,{width:base.w+'px',height:base.h+'px',left:(guideStage.clientWidth-base.w)/2+'px',top:(guideStage.clientHeight-base.h)/2+'px'});
+  const keepWidth=zoom>1.005&&imageReady?base.w*zoom:0;
+  const rect=guideStage.getBoundingClientRect();
+  base=GalleryView.artworkFrame(natural,rect.width,rect.height,keepWidth);
+  base.cx=rect.left+rect.width/2; base.cy=rect.top+rect.height/2;
+  zoom=base.zoom;
+  Object.assign(viewerFrame.style,{width:base.w+'px',height:base.h+'px',left:(base.stageW-base.w)/2+'px',top:(base.stageH-base.h)/2+'px'});
 }
-const maxZoom=()=>Math.max(1,natural.w/base.w*3);
-function setZoom(next,{resetPan=false}={}){
-  zoom=Math.max(1,Math.min(maxZoom(),next));
-  if(resetPan||zoom===1){ panX=0; panY=0; }
+function stagePoint(event){ return {x:event.clientX-base.cx,y:event.clientY-base.cy}; }
+function setZoom(next,point={x:0,y:0},start={...point,panX,panY,zoom}){
+  if(!imageReady||closing) return;
+  viewerTransition?.cancel();
+  zoom=Math.max(1,Math.min(natural.w/base.w*3,next));
+  ({panX,panY}=GalleryView.zoomPan(start,zoom,point));
   applyGuideTransform();
 }
-function fitGuide(){ layoutGuide(); setZoom(1,{resetPan:true}); }
-function actualGuide(){ setZoom(natural.w/base.w,{resetPan:true}); }
+function fitGuide(){ setZoom(1); }
+function actualGuide(focus){ setZoom(natural.w/base.w,focus); }
 function updateImageState(status){
   imageReady=status==='ready';
   guideImage.classList.toggle('ready',imageReady);
@@ -702,7 +711,7 @@ function stepViewer(delta){
   if(!next){
     if(reducedMotion)return;
     viewerTransition?.cancel();
-    viewerTransition=viewerFrame.animate([{transform:'none'},{transform:`translateX(${-delta*18}px)`},{transform:'none'}],{duration:ms(300),easing:EASE});
+    viewerTransition=viewerFrame.animate([{translate:'0'},{translate:`${-delta*18}px`},{translate:'0'}],{duration:ms(300),easing:EASE});
     return;
   }
   activeViewer=next; select(next,{animate:false}); cardOf(next)?.scrollIntoView({block:'nearest'});
@@ -715,20 +724,20 @@ function closeGuide(){
   const finish=()=>{
     closing=null; guideModal.hidden=true; guideModal.classList.remove('shown'); document.body.classList.remove('guide-open');
     pointers.clear(); guideStage.classList.remove('dragging');
+    zoom=1; panX=0; panY=0; applyGuideTransform();
     paintDetail(false);
     const target=cardOf(activeViewer)?.querySelector('.media-trigger');
     const fallback=state.favoritesOnly&&!currentView.length?$('#favoritesOnly'):
       guideReturnFocus?.isConnected&&!guideReturnFocus.closest('[hidden]')?guideReturnFocus:q;
     (target?.isConnected?target:fallback).focus({preventScroll:true});
   };
-  zoom=1; panX=0; panY=0; applyGuideTransform();
   if(reducedMotion||viewerFrame.hidden){ finish(); return; }
   guideModal.classList.remove('shown');
-  const rect=cardOf(activeViewer)?.querySelector('.thumb')?.getBoundingClientRect();
-  const visible=rect&&rect.width&&rect.bottom>0&&rect.top<innerHeight&&!viewerFrame.hidden;
+  const rect=zoom===1&&cardOf(activeViewer)?.querySelector('.thumb')?.getBoundingClientRect();
+  const visible=rect&&rect.width&&rect.bottom>0&&rect.top<innerHeight;
   closing=viewerFrame.animate(visible
     ?[{transformOrigin:'0 0',transform:'none'},{transformOrigin:'0 0',transform:flip(rect)}]
-    :[{opacity:1,transform:'none'},{opacity:0,transform:'scale(.94)'}],{duration:ms(420),easing:EASE});
+    :[{opacity:1},{opacity:0}],{duration:ms(420),easing:EASE});
   closing.onfinish=finish;
 }
 
@@ -822,39 +831,57 @@ $('#viewerFavorite').addEventListener('click',()=>toggleFavorite(activeViewer));
 viewerPrev.addEventListener('click',()=>stepViewer(-1));
 viewerNext.addEventListener('click',()=>stepViewer(1));
 guideModal.addEventListener('click',event=>{ if((event.target===guideStage||event.target.classList.contains('viewer-bg'))&&!dragMoved) closeGuide(); dragMoved=false; });
-guideStage.addEventListener('dblclick',event=>{ if(!imageReady||event.target.closest('button')) return; event.preventDefault(); zoom>1.005?fitGuide():actualGuide(); });
-guideStage.addEventListener('wheel',event=>{ if(!imageReady) return; event.preventDefault(); setZoom(zoom*(event.deltaY<0?1.14:.88)); },{passive:false});
+guideStage.addEventListener('dblclick',event=>{ if(!imageReady||event.target.closest('button')) return; event.preventDefault(); zoom>1.005?fitGuide():actualGuide(stagePoint(event)); });
+guideStage.addEventListener('wheel',event=>{ if(!imageReady||!event.deltaY) return; event.preventDefault(); setZoom(zoom*(event.deltaY<0?1.14:.88),stagePoint(event)); },{passive:false});
 $('#zoomOut').addEventListener('click',()=>setZoom(zoom*.78));
 $('#zoomIn').addEventListener('click',()=>setZoom(zoom*1.28));
 $('#zoomFit').addEventListener('click',fitGuide);
+function pinchPoint(){
+  const [a,b]=pointers.values();
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.hypot(a.x-b.x,a.y-b.y)};
+}
 guideStage.addEventListener('pointerdown',event=>{
-  if(!imageReady||event.target.closest('button')) return;
-  guideStage.setPointerCapture(event.pointerId);
-  pointers.set(event.pointerId,{x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY});
+  if(!imageReady||closing||pointers.size>=2||event.button!==0||event.target.closest('button')) return;
+  const moving=viewerTransition?.playState==='running';
+  viewerTransition?.cancel();
+  // Pointer capture also determines the click target. During the opening
+  // animation the image can still be moving into place under the pointer.
+  const onImage=viewerFrame.contains(event.target)||(moving&&viewerFrame.contains(document.elementFromPoint(event.clientX,event.clientY)));
+  const target=onImage?viewerFrame:guideStage;
+  target.setPointerCapture(event.pointerId);
+  pointers.set(event.pointerId,stagePoint(event));
   if(zoom>1.005) guideStage.classList.add('dragging'); dragMoved=false;
-  if(pointers.size===2){ const [a,b]=[...pointers.values()]; pinchStartDistance=Math.hypot(a.x-b.x,a.y-b.y); pinchStartZoom=zoom; }
+  if(pointers.size===2) pinch={...pinchPoint(),panX,panY,zoom};
 });
 guideStage.addEventListener('pointermove',event=>{
-  const pointer=pointers.get(event.pointerId); if(!pointer) return;
-  pointer.x=event.clientX; pointer.y=event.clientY;
+  const previous=pointers.get(event.pointerId); if(!previous) return;
+  const pointer=stagePoint(event);
+  pointers.set(event.pointerId,pointer);
   if(pointers.size===2){
-    const [a,b]=[...pointers.values()]; const distance=Math.hypot(a.x-b.x,a.y-b.y);
-    if(pinchStartDistance) setZoom(pinchStartZoom*distance/pinchStartDistance); dragMoved=true;
+    const point=pinchPoint();
+    if(pinch.distance) setZoom(pinch.zoom*point.distance/pinch.distance,point,pinch);
+    dragMoved=true;
   }else if(zoom>1.005){
-    const dx=event.clientX-pointer.lastX,dy=event.clientY-pointer.lastY;
-    if(Math.abs(dx)+Math.abs(dy)>1){ panX+=dx; panY+=dy; dragMoved=true; applyGuideTransform(); }
+    const dx=pointer.x-previous.x,dy=pointer.y-previous.y;
+    if(dx||dy){ panX+=dx; panY+=dy; dragMoved=true; applyGuideTransform(); }
   }
-  pointer.lastX=event.clientX; pointer.lastY=event.clientY;
 });
 function releasePointer(event){
   pointers.delete(event.pointerId);
   if(!pointers.size) guideStage.classList.remove('dragging');
-  else if(pointers.size===1){ const p=[...pointers.values()][0]; p.lastX=p.x; p.lastY=p.y; }
 }
 guideStage.addEventListener('pointerup',releasePointer);
 guideStage.addEventListener('pointercancel',releasePointer);
 narrow.addEventListener('change',()=>paintDetail(false));
-window.addEventListener('resize',()=>{ paintControls(); if(!guideModal.hidden) fitGuide(); });
+let resizeFrame=0;
+window.addEventListener('resize',()=>{
+  if(resizeFrame)return;
+  resizeFrame=requestAnimationFrame(()=>{
+    resizeFrame=0;
+    alignFilterThumb();
+    if(!guideModal.hidden&&!closing){ layoutGuide(); applyGuideTransform(); }
+  });
+});
 document.addEventListener('keydown',event=>{
   if(event.isComposing||document.querySelector('dialog[open]')) return;
   const typing=event.target instanceof Element&&event.target.closest('input,select,textarea,dialog');
@@ -939,7 +966,7 @@ try{
   render({animate:false});
   if(Number.isFinite(saved.scroll)) grid.scrollTop=saved.scroll;
   setTimeout(()=>grid.classList.remove('intro'),1600);
-  document.fonts?.ready.then(paintControls);
+  document.fonts?.ready.then(alignFilterThumb);
 }catch(error){ showDataError(error); }
 </script>
 </body>

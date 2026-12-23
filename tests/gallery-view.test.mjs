@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import '../desktop/gallery-view.js';
 
-const { createList, searchIndex, cardIndex, favoriteWriter } = globalThis.GalleryView;
+const { createList, searchIndex, cardIndex, favoriteWriter, artworkFrame, clampPan, zoomPan } = globalThis.GalleryView;
 const catalog = [
   { id: 'a', character: '角色 A', name: '夏日 午后' },
   { id: 'b', character: '角色 B', name: '夏日 海边' },
@@ -26,6 +26,37 @@ test('keyboard navigation keeps the column of an incomplete last row', () => {
   assert.equal(cardIndex('End', 18, 7, 240), 239);
   assert.equal(cardIndex('ArrowLeft', 0, 7, 240), -1);
   assert.equal(cardIndex('Tab', 18, 7, 240), null);
+});
+
+test('artwork fits without stretching and preserves explicit zoom across resizes', () => {
+  const portrait = { w: 1600, h: 2400 };
+  const fit = artworkFrame(portrait, 1216, 616);
+  assert.deepEqual(fit, { w: 400, h: 600, stageW: 1216, stageH: 616, zoom: 1 });
+  const resized = artworkFrame(portrait, 216, 616, fit.w * 4);
+  assert.equal(resized.w * resized.zoom, portrait.w);
+  assert.equal(resized.h * resized.zoom, portrait.h);
+  const expanded = artworkFrame(portrait, 2016, 3016, fit.w);
+  assert.equal(expanded.w, portrait.w);
+  assert.equal(expanded.zoom, 1);
+  const minimized = artworkFrame(portrait, 0, 0, 99999);
+  assert.ok(minimized.w > 0 && minimized.h > 0);
+  assert.equal(minimized.w * minimized.zoom, portrait.w * 3);
+});
+
+test('panning never loses the artwork and keeps shorter axes centered', () => {
+  assert.equal(clampPan(-400, 400, 600), 0);
+  assert.equal(clampPan(50, 600, 600), 0);
+  assert.equal(clampPan(20.5, 800, 600), 20.5);
+  assert.equal(clampPan(-500, 800, 600), -100);
+  assert.equal(clampPan(500, 800, 600), 100);
+});
+
+test('wheel and two-finger gestures preserve the point under the pointer', () => {
+  const start = { x: 20, y: -40, zoom: 2, panX: -10, panY: 10 };
+  assert.deepEqual(zoomPan(start, 4), { panX: -40, panY: 60 });
+  const shifted = { x: 100, y: -64 };
+  assert.deepEqual(zoomPan(start, 2, shifted), { panX: 70, panY: -14 });
+  assert.deepEqual(zoomPan(start, 4, shifted), { panX: 40, panY: 36 });
 });
 
 test('stable cards survive filtering, reordering, empty results and clearing the search', () => {
