@@ -69,8 +69,27 @@ exports.run = async ({window,libraryRoot,errors,currentState,liveSync}) => {
   await evaluate("document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}))");
   const paging = await until(()=>evaluate("(()=>{const c=document.querySelector('#viewerCounter').textContent,i=document.querySelector('#guideImage');return c.startsWith('2 /')&&i.complete&&i.naturalWidth?{counter:c,skinId:document.querySelector('#guideModal').dataset.skinId,second:document.querySelectorAll('article.card')[1].dataset.skinId}:null})()"),'查看器翻到下一款');
   assert.equal(paging.skinId,paging.second);
-  paging.tryoutButton=await evaluate("!document.querySelector('#viewerActions button').hidden");
-  assert.equal(paging.tryoutButton,true);
+  // Newly added skins can occupy any position before their models are verified.
+  // Check all card entries against the desktop catalog, then exercise both
+  // viewer states independently of which skin currently sorts second.
+  const playable = new Set(await evaluate("window.l2dDesktop.tryoutCatalog().then(({samples})=>samples.map(s=>s.id))"));
+  const cards = await evaluate("[...document.querySelectorAll('article.card')].map(card=>({id:card.dataset.skinId,play:!!card.querySelector('.card-play')}))");
+  assert.equal(cards.length, initial.cards);
+  for (const card of cards) assert.equal(card.play, playable.has(card.id), card.id);
+  paging.tryoutButton = await evaluate("!document.querySelector('#viewerPlay').hidden");
+  assert.equal(paging.tryoutButton, playable.has(paging.skinId));
+  for (const expected of [true, false]) {
+    const index = cards.findIndex(card => card.play === expected);
+    if (index < 0 && !expected) continue;
+    assert.ok(index >= 0, '至少应有一款已核对的试玩皮肤');
+    const entry = await evaluate(`(()=>{
+      document.querySelector('#guideClose').click();
+      document.querySelectorAll('article.card')[${index}].querySelector('[data-open-artwork]').click();
+      return {id:document.querySelector('#guideModal').dataset.skinId, play:!document.querySelector('#viewerPlay').hidden};
+    })()`);
+    assert.deepEqual(entry, cards[index]);
+  }
+  paging.playableCount = cards.filter(card => card.play).length;
   await evaluate("document.querySelector('#guideClose').click();document.querySelector('#desktop-settings').click()");
   assert.equal(await evaluate("document.querySelector('#desktop-settings-dialog').open"),true);
   await evaluate("document.querySelector('#desktop-settings-dialog [data-close]').click();document.querySelector('#desktop-details').click()");
@@ -98,7 +117,8 @@ exports.run = async ({window,libraryRoot,errors,currentState,liveSync}) => {
   const verification=path.join(libraryRoot,'verification'); fs.mkdirSync(verification,{recursive:true});
   const capture = await window.webContents.capturePage();
   fs.writeFileSync(path.join(verification,'desktop-preview.png'),capture.toPNG());
-  const report={status:'passed',testedAt:new Date().toISOString(),execution:'Actual packaged Windows executable, native Electron BrowserWindow and bundled utility process',initial,original,guide,paging,settingsAndLogsOpened:true,synchronization,final,consoleErrors:errors,screenshot:'verification/desktop-preview.png'};
+  const runtime = {platform:process.platform, arch:process.arch, electron:process.versions.electron, packaged:require('electron').app.isPackaged, liveSync};
+  const report={status:'passed',testedAt:new Date().toISOString(),execution:'Native Electron BrowserWindow',runtime,initial,original,guide,paging,settingsAndLogsOpened:true,synchronization,final,consoleErrors:errors,screenshot:'verification/desktop-preview.png'};
   assert.equal(errors.length,0,JSON.stringify(errors));
   fs.writeFileSync(path.join(verification,'desktop-acceptance.json'),JSON.stringify(report,null,2)+'\n');
 };
