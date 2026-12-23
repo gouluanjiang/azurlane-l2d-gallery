@@ -20,56 +20,33 @@
   for(const node of document.querySelectorAll('[data-icon]'))node.insertAdjacentHTML('afterbegin',icon(node.dataset.icon));
 
 
-  // 鼠标停留时的名称提示：用和界面一致的样式，代替系统自带的提示条。
-  // 任何元素的 title 都会被接管（title 被移到 data-tip），所以别处照常写 title 即可。
-  (()=>{
-    const tip=document.createElement('div'); tip.className='tip'; tip.setAttribute('role','tooltip'); document.body.append(tip);
-    let target=null,timer=0;
-    const adopt=node=>{ if(node.nodeType===1&&node.hasAttribute('title')){ const text=node.getAttribute('title'); node.removeAttribute('title'); if(text) node.dataset.tip=text; else delete node.dataset.tip; if(node===target) paint(); } };
-    function paint(){
-      const text=target?.dataset.tip; if(!text) return hide();
-      // “收藏（F）” -> 文字 + 按键标记
-      const key=/^(.*?)（([^（）]{1,12})）$/.exec(text);
-      tip.replaceChildren(key?key[1]:text); if(key){ const kbd=document.createElement('kbd'); kbd.textContent=key[2]; tip.append(kbd); }
-      const box=target.getBoundingClientRect(),width=tip.offsetWidth,height=tip.offsetHeight;
-      // 第一次出现时直接到位，已经显示时才滑到下一个按钮。
-      tip.style.transition=tip.classList.contains('show')?'':'opacity .16s ease';
-      const place=((target,box,width,height)=>{
-      const bar=target.closest('.topbar');
-      if(bar) return {x:box.left+box.width/2<innerWidth/2?box.right+10:box.left-width-10,y:box.top+box.height/2-height/2};
-      return {x:box.left+box.width/2-width/2,y:box.top-height-9>=6?box.top-height-9:box.bottom+9};
-    })(target,box,width,height);
-      tip.style.transform=`translate(${Math.round(Math.max(8,Math.min(innerWidth-width-8,place.x)))}px,${Math.round(place.y)}px)`;
-      tip.classList.add('show');
-    }
-    function hide(){ clearTimeout(timer); target=null; tip.classList.remove('show'); }
-    function show(node,delay){ if(node===target) return; hide(); if(!node) return; target=node; timer=setTimeout(paint,delay); }
-    document.addEventListener('pointerover',event=>{ const node=event.target instanceof Element?event.target.closest('[title],[data-tip]'):null; if(node) adopt(node); show(node,tip.classList.contains('show')?60:380); });
-    document.addEventListener('focusin',event=>{ const node=event.target instanceof Element?event.target.closest('[title],[data-tip]'):null; if(node){ adopt(node); if(node.matches(':focus-visible')) show(node,380); } });
-    document.addEventListener('focusout',hide); document.addEventListener('pointerdown',hide,true); document.addEventListener('keydown',hide,true);
-    document.addEventListener('scroll',hide,true); window.addEventListener('blur',hide);
-    document.documentElement.addEventListener('pointerleave',hide);
-    new MutationObserver(records=>{ for(const record of records) adopt(record.target); }).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['title']});
-    for(const node of document.querySelectorAll('[title]')) adopt(node);
-  })();
+  GalleryView.installTooltips();
 
   let samples=[], availability=[], favorites=null, current, switching=false, closing=false, currentPhase='idle', favoritesOnly=false;
   const RECENT_KEY='l2d-tryout-recent', RECENT_MAX=8;
-  const recentIds=()=>{try{const value=JSON.parse(localStorage.getItem(RECENT_KEY)||'[]');return Array.isArray(value)?value.filter(id=>typeof id==='string'):[];}catch{return [];}};
-  const remember=id=>localStorage.setItem(RECENT_KEY,JSON.stringify([id,...recentIds().filter(x=>x!==id)].slice(0,RECENT_MAX)));
+  // A disabled or full browser store must not prevent the model from opening.
+  function read(key){try{return localStorage.getItem(key);}catch{return null;}}
+  function store(key,value){try{localStorage.setItem(key,value);}catch{/* optional preferences */}}
+  function recentIds(){
+    try{
+      const value=JSON.parse(read(RECENT_KEY));
+      return Array.isArray(value)?[...new Set(value.filter(id=>typeof id==='string'))].slice(0,RECENT_MAX):[];
+    }catch{return [];}
+  }
+  const remember=id=>store(RECENT_KEY,JSON.stringify([id,...recentIds().filter(x=>x!==id)].slice(0,RECENT_MAX)));
   const resource=relative=>'l2d://gallery/'+relative.split('/').map(encodeURIComponent).join('/');
   // Small card pictures are made by the app on first use (desktop/thumbs.cjs).
   const thumb=row=>resource('thumbs/'+row.artworkPath);
   function showError(error) { $('state-message').textContent=error.message||String(error);document.body.dataset.phase='error'; }
 
   // The site's own left column (actions / parameters / parts) inside the model view.
-  let actionsCollapsed=localStorage.getItem('l2d-actions-collapsed')==='1';
+  let actionsCollapsed=read('l2d-actions-collapsed')==='1';
   const renderActionsToggle=()=>{const label=actionsCollapsed?'展开动作栏':'收起动作栏';$('toggle-actions').title=label;$('toggle-actions').setAttribute('aria-label',label);$('toggle-actions').setAttribute('aria-pressed',String(actionsCollapsed));};
-  $('toggle-actions').addEventListener('click',()=>{actionsCollapsed=!actionsCollapsed;localStorage.setItem('l2d-actions-collapsed',actionsCollapsed?'1':'0');renderActionsToggle();api.panel(actionsCollapsed).catch(showError);});
+  $('toggle-actions').addEventListener('click',()=>{actionsCollapsed=!actionsCollapsed;store('l2d-actions-collapsed',actionsCollapsed?'1':'0');renderActionsToggle();api.panel(actionsCollapsed).catch(showError);});
   // Optional light sharpening of the model, off by default; remembered like the action column.
-  let sharpen=localStorage.getItem('l2d-sharpen')==='1';
+  let sharpen=read('l2d-sharpen')==='1';
   const renderSharpen=()=>{const label=sharpen?'关闭画面锐化':'开启画面锐化';$('sharpen').title=label;$('sharpen').setAttribute('aria-label',label);$('sharpen').setAttribute('aria-pressed',String(sharpen));};
-  $('sharpen').addEventListener('click',()=>{sharpen=!sharpen;localStorage.setItem('l2d-sharpen',sharpen?'1':'0');renderSharpen();api.sharpen(sharpen).catch(showError);});
+  $('sharpen').addEventListener('click',()=>{sharpen=!sharpen;store('l2d-sharpen',sharpen?'1':'0');renderSharpen();api.sharpen(sharpen).catch(showError);});
 
   // The model is a separate view over the page, so it is hidden while the picker is open.
   const picker=$('skin-picker');
@@ -87,7 +64,6 @@
   function choice(row) {
     const playable=row.status==='playable';
     const b=document.createElement('button');b.type='button';b.className='sample-choice';b.dataset.skinId=row.id;b.dataset.status=row.status;
-    b.disabled=!playable||switching;b.setAttribute('aria-pressed',String(row.id===current?.id));
     b.setAttribute('aria-label',`${playable?'试玩':'暂不能试玩'}：${row.character}「${row.name}」`);
     const img=document.createElement('img');img.src=thumb(row);img.alt='';img.loading='lazy';img.decoding='async';
     const text=document.createElement('span'),title=document.createElement('strong'),sub=document.createElement('small');text.className='cap';
@@ -95,32 +71,56 @@
     text.append(title,sub);
     if(!playable){const reason=document.createElement('small');reason.className='match-reason';reason.textContent=row.status==='no-model'?'网站上暂无 Live2D 模型':`试玩模型待核对${row.reason?`：${row.reason}`:''}`;text.append(reason);}
     b.append(img,text);
-    if(favorites?.has(row.id)){const mark=document.createElement('span');mark.className='mark on';mark.innerHTML=icon('star');b.append(mark);}
+    refreshChoice(b,row);
     if(playable)b.addEventListener('click',()=>{picker.close();selectSample(row.id);});
     return b;
   }
-  const byId=new Map(), searchTerms=new Map();
+  function refreshChoice(button,row){
+    const disabled=row.status!=='playable'||switching,pressed=String(row.id===current?.id);
+    if(button.disabled!==disabled) button.disabled=disabled;
+    if(button.getAttribute('aria-pressed')!==pressed) button.setAttribute('aria-pressed',pressed);
+    const star=button.querySelector('.mark');
+    if(!favorites?.has(row.id)) star?.remove();
+    else if(!star){
+      const mark=document.createElement('span');mark.className='mark on';mark.innerHTML=icon('star');button.append(mark);
+    }
+  }
+  const choices=GalleryView.createList($('samples'),choice,refreshChoice);
+  const recentChoices=GalleryView.createList($('recent-list'),choice,refreshChoice);
+  const byId=new Map();
+  let matchesSearch=GalleryView.searchIndex([]);
   const byName=new Intl.Collator('zh-CN').compare;
   const newest=(a,b)=>b.releaseDate.localeCompare(a.releaseDate)||byName(a.character,b.character);
   function renderPicker() {
-    const query=$('skin-search').value.trim().toLocaleLowerCase(), year=$('skin-year').value;
-    const rows=availability.filter(s=>(year==='all'||s.releaseDate.startsWith(year+'-'))&&(!favoritesOnly||favorites?.has(s.id))&&(!query||searchTerms.get(s.id).includes(query)));
-    $('samples').replaceChildren(...rows.map(choice));
-    const recent=recentIds().map(id=>byId.get(id)).filter(s=>s?.status==='playable');
-    $('recent-box').hidden=Boolean(query)||year!=='all'||favoritesOnly||!recent.length;
-    $('recent-list').replaceChildren(...($('recent-box').hidden?[]:recent.map(choice)));
+    const query=$('skin-search').value.trim(), year=$('skin-year').value;
+    const matches=matchesSearch(query);
+    const rows=availability.filter(s=>(year==='all'||s.releaseDate.startsWith(year+'-'))&&(!favoritesOnly||favorites?.has(s.id))&&matches(s));
+    choices.update(rows);
+    const recent=query||year!=='all'||favoritesOnly?[]:recentIds().map(id=>byId.get(id)).filter(s=>s?.status==='playable');
+    $('recent-box').hidden=!recent.length;
+    recentChoices.update(recent);
     $('picker-count').textContent=query||year!=='all'||favoritesOnly?`找到 ${rows.length} 款`:`全部 ${rows.length} 款，从新到旧`;$('picker-empty').hidden=rows.length>0;
     $('picker-favorites').hidden=!favorites;$('picker-favorites').setAttribute('aria-pressed',String(favoritesOnly));
   }
-  $('skin-search').addEventListener('input',renderPicker);
+  $('skin-search').addEventListener('input',event=>{if(!event.isComposing)renderPicker();});
+  $('skin-search').addEventListener('compositionend',renderPicker);
   // Enter plays the first match (not while an input method is still composing the text).
   $('skin-search').addEventListener('keydown',event=>{
-    if(event.key!=='Enter'||event.isComposing||!$('skin-search').value.trim())return;
-    const first=[...picker.querySelectorAll('.sample-choice')].find(b=>!b.disabled&&b.offsetParent);
+    if(event.key!=='Enter'||event.isComposing||event.keyCode===229||!$('skin-search').value.trim())return;
+    const first=$('samples').querySelector('.sample-choice:not(:disabled)');
     if(first){event.preventDefault();first.click();}
-  });$('skin-year').addEventListener('change',renderPicker);
+  });
+  $('skin-year').addEventListener('change',renderPicker);
   $('picker-favorites').addEventListener('click',()=>{favoritesOnly=!favoritesOnly;renderPicker();});
-  const sendBounds=()=>{const rect=$('stage').getBoundingClientRect();api.bounds({x:rect.left+1,y:rect.top+1,width:rect.width-2,height:rect.height-2}).catch(showError);};
+  let boundsFrame=0;
+  function sendBounds(){
+    if(boundsFrame)return;
+    boundsFrame=requestAnimationFrame(()=>{
+      boundsFrame=0;
+      const rect=$('stage').getBoundingClientRect();
+      api.bounds({x:rect.left+1,y:rect.top+1,width:rect.width-2,height:rect.height-2}).catch(showError);
+    });
+  }
   new ResizeObserver(sendBounds).observe($('stage'));window.addEventListener('resize',sendBounds);
 
   const FAILURES={
@@ -143,8 +143,11 @@
     $('placeholder-title').textContent=failure?failure.title:'正在准备互动模型';
     $('placeholder-message').textContent=failure?failure.detail:'一般需要 5～15 秒，取决于网络。';
     $('stage').dataset.reason=failed&&state.reason||'';
-    const muted=Boolean(state.muted),label=muted?'取消静音':'静音';
-    $('mute').setAttribute('aria-pressed',String(muted));$('mute').title=label;$('mute').setAttribute('aria-label',label);$('mute').innerHTML=icon(muted?'mute':'sound');
+    const muted=Boolean(state.muted),label=muted?'取消静音':'静音',mute=$('mute');
+    if(!mute.firstElementChild||mute.getAttribute('aria-pressed')!==String(muted)){
+      mute.setAttribute('aria-pressed',String(muted));mute.title=label;mute.setAttribute('aria-label',label);
+      mute.innerHTML=icon(muted?'mute':'sound');
+    }
     $('stage').dataset.state=state.phase;
   }
   // Dual-form skins: Live2D opens first; the Spine form is the same skin.
@@ -152,12 +155,12 @@
     const box=$('form-switch');box.replaceChildren();
     const forms=target.forms||[];box.hidden=forms.length<2;
     forms.forEach((form,index)=>{
-      const b=document.createElement('button');b.type='button';b.dataset.formIndex=String(index);b.textContent=form.label;
+      const b=document.createElement('button');b.type='button';b.disabled=switching;b.dataset.formIndex=String(index);b.textContent=form.label;
       b.setAttribute('aria-pressed',String(index===active));b.setAttribute('aria-label',`切换到${form.label}形态`);
-      b.addEventListener('click',async()=>{if(switching||b.getAttribute('aria-pressed')==='true'&&currentPhase!=='error')return;switching=true;
-        try{for(const x of box.children)x.disabled=true;renderState({phase:'connecting',sampleId:target.id,message:`正在切换到${form.label}…`,elapsedMs:0});await api.form(index);
+      b.addEventListener('click',async()=>{if(switching||b.getAttribute('aria-pressed')==='true'&&currentPhase!=='error')return;setSwitching(true);
+        try{renderState({phase:'connecting',sampleId:target.id,message:`正在切换到${form.label}…`,elapsedMs:0});await api.form(index);
           for(const x of box.children)x.setAttribute('aria-pressed',String(x===b));}
-        catch(e){showError(e);}finally{switching=false;for(const x of box.children)x.disabled=false;}});
+        catch(e){showError(e);}finally{setSwitching(false);}});
       box.append(b);
     });
   }
@@ -166,30 +169,46 @@
     const on=favorites.has(current.id),label=on?'取消收藏':'收藏';
     button.setAttribute('aria-pressed',String(on));button.title=label;button.setAttribute('aria-label',label);
   }
+  function refreshFavorites(ids){
+    if(!favorites||!Array.isArray(ids))return;
+    favorites=new Set(ids);renderFavorite();
+    if(picker.open)renderPicker();
+  }
+  const saveFavorite=GalleryView.favoriteWriter((id,on)=>api.setFavorite(id,on),refreshFavorites,showError);
   $('favorite').addEventListener('click',()=>{
-    if(!favorites||!current)return;
-    const id=current.id,on=!favorites.has(id);
-    if(on)favorites.add(id);else favorites.delete(id);renderFavorite();
-    api.setFavorite(id,on).then(ids=>{favorites=new Set(ids);renderFavorite();}).catch(error=>{if(on)favorites.delete(id);else favorites.add(id);renderFavorite();showError(error);});
+    if(favorites&&current)saveFavorite(current.id,!favorites.has(current.id));
   });
   // Previous / next skin in release order, newest first.
   const neighbour=delta=>samples[samples.indexOf(current)+delta];
-  const renderNeighbours=()=>{$('prev-skin').disabled=!neighbour(-1);$('next-skin').disabled=!neighbour(1);};
+  const renderNeighbours=()=>{$('prev-skin').disabled=switching||!neighbour(-1);$('next-skin').disabled=switching||!neighbour(1);};
+  // The gallery can send another selection while a previous model or form
+  // is opening. Finish the current switch, then show the latest request.
+  let queuedSkin=null;
+  function setSwitching(value){
+    switching=value;
+    $('choose-skin').disabled=value;
+    for(const button of $('form-switch').children)button.disabled=value;
+    renderNeighbours();
+    if(!value&&queuedSkin){
+      const next=queuedSkin;queuedSkin=null;
+      void selectSample(next);
+    }
+  }
   $('prev-skin').addEventListener('click',()=>{const next=neighbour(-1);if(next)selectSample(next.id);});
   $('next-skin').addEventListener('click',()=>{const next=neighbour(1);if(next)selectSample(next.id);});
   async function selectSample(id,initial=false) {
     if(switching||(!initial&&current?.id===id))return;
-    switching=true;$('choose-skin').disabled=true;
+    setSwitching(true);
     try {
       const target=samples.find(s=>s.id===id);if(!target)throw new Error('找不到这款皮肤');
       current=target;document.body.dataset.skinId=id;remember(id);
       $('selected-art').src=thumb(target);$('selected-title').textContent=target.character;$('selected-meta').textContent=`${target.name} · ${target.type}`;
       document.title=`${target.character}「${target.name}」 · L2D 试玩台`;
       $('loading-art').src=resource(target.artworkPath);$('stage-bg').style.backgroundImage=`url("${thumb(target)}")`;
-      renderForms(target,0);renderFavorite();renderNeighbours();
+      renderForms(target,0);renderFavorite();
       renderState({phase:'connecting',sampleId:id,message:'正在连接在线模型…',elapsedMs:0});
       await api.select(id);sendBounds();
-    }catch(error){showError(error);}finally{switching=false;$('choose-skin').disabled=false;}
+    }catch(error){showError(error);}finally{setSwitching(false);}
   }
   const retry=()=>api.retry().catch(showError);
   $('retry').addEventListener('click',retry);$('stage-retry').addEventListener('click',retry);
@@ -207,24 +226,28 @@
   $('back-gallery').addEventListener('click',close);
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!picker.open&&!event.defaultPrevented)close();});
   api.onShown(()=>{enter();if(!picker.open)api.occlude(false).catch(showError);sendBounds();});
-  api.onState(renderState);api.onSelect(id=>selectSample(id));
-  api.onFavorites(ids=>{if(!favorites)return;favorites=new Set(ids);renderFavorite();if(picker.open)renderPicker();});
+  api.onState(renderState);
+  api.onSelect(id=>{
+    if(switching||!current)queuedSkin=id;
+    else selectSample(id);
+  });
+  api.onFavorites(refreshFavorites);
   renderState({phase:'connecting',message:'正在准备试玩台…',elapsedMs:0});
   api.init().then(async data=>{
     // Newest first: the order of the picker and of the previous / next buttons.
     samples=[...data.samples].sort(newest);
     availability=[...data.availability].sort((a,b)=>Number(b.status==='playable')-Number(a.status==='playable')||newest(a,b));
-    for(const row of availability){
-      byId.set(row.id,row);
-      searchTerms.set(row.id,`${row.character} ${row.name}`.toLocaleLowerCase());
-    }
+    for(const row of availability) byId.set(row.id,row);
+    matchesSearch=GalleryView.searchIndex(availability);
     favorites=Array.isArray(data.favorites)?new Set(data.favorites):null;
     const years=[...new Set(availability.map(s=>s.releaseDate.slice(0,4)))].sort().reverse();
     for(const year of years){const option=document.createElement('option');option.value=year;option.textContent=year;$('skin-year').append(option);}
     const waiting=availability.length-samples.length;
     $('mapping-summary').textContent=`共 ${samples.length} 款可试玩${waiting?`，${waiting} 款暂不能试玩`:''}`;
-    renderPicker();renderActionsToggle();renderSharpen();await api.panel(actionsCollapsed);await api.sharpen(sharpen);
+    renderActionsToggle();renderSharpen();await api.panel(actionsCollapsed);await api.sharpen(sharpen);
     enter();
-    await selectSample(data.selectedId,true);document.documentElement.dataset.tryoutReady='true';
+    const initial=queuedSkin||data.selectedId;
+    queuedSkin=null;
+    await selectSample(initial,true);document.documentElement.dataset.tryoutReady='true';
   }).catch(showError);
 })();

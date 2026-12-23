@@ -23,8 +23,12 @@ const appPackage = JSON.parse(fs.readFileSync(path.join(runtime, 'resources/app/
 const sourcePackage = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 if (appPackage.version !== sourcePackage.version) throw new Error(`运行时版本 ${appPackage.version} 与 package.json ${sourcePackage.version} 不一致，请先构建`);
 // The runtime must have been built from the code in this checkout.
-for (const file of ['desktop/main.cjs', 'scripts/lib/sync-engine.mjs', 'desktop/tryout/batch.cjs']) {
-  const text = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
+const text = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
+for (const file of [
+  'desktop/main.cjs', 'desktop/policy.cjs', 'desktop/auto-update.cjs', 'desktop/preload.cjs',
+  'desktop/gallery-view.js', 'desktop/renderer.js', 'desktop/tryout/index.html', 'desktop/tryout/player.js',
+  'desktop/tryout/batch.cjs', 'scripts/lib/sync-engine.mjs'
+]) {
   if (text(path.join(root, file)) !== text(path.join(runtime, 'resources/app', file))) throw new Error(`运行时与源码不一致，请先构建：${file}`);
 }
 const catalog = JSON.parse(fs.readFileSync(path.join(root, 'data/catalog.json'), 'utf8'));

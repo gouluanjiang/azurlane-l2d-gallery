@@ -69,6 +69,7 @@
 
     /* 主体：网格 + 右侧详情 */
     .cols { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) clamp(300px,27vw,400px); }
+    .cols.no-matches { grid-template-columns:1fr; }
     body.wide .cols { grid-template-columns:minmax(0,1fr); } body.wide .detail { display:none; }
     .main { display:flex; flex-direction:column; min-width:0; min-height:0; }
     .bar { display:flex; align-items:center; gap:10px; height:36px; padding:0 18px; flex:none; color:var(--muted); font-size:13px; }
@@ -253,7 +254,7 @@
       </div>
     </div>
     <div class="viewer-ui">
-      <div class="viewer-head"><button id="guideClose" class="iconbtn" type="button" aria-label="返回（Esc）" title="返回（Esc）"></button><div id="viewerCaption" class="viewer-caption"></div><span id="viewerCounter" class="viewer-counter num"></span></div>
+      <div class="viewer-head"><button id="guideClose" class="iconbtn" type="button" aria-label="返回（Esc）" title="返回（Esc）"></button><div id="viewerCaption" class="viewer-caption"></div><span id="viewerCounter" class="viewer-counter num" aria-live="polite"></span></div>
       <button id="viewerPrev" class="viewer-nav" type="button" aria-label="上一款（←）"></button>
       <button id="viewerNext" class="viewer-nav" type="button" aria-label="下一款（→）"></button>
       <div class="guide-tools" aria-label="图片查看工具">
@@ -269,6 +270,7 @@
     </div>
   </div>
 <script src="data/skins-data.js"></script>
+<script src="desktop/gallery-view.js"></script>
 <script>
 'use strict';
 const $=selector=>document.querySelector(selector);
@@ -304,11 +306,19 @@ $('#zoomTip').innerHTML=icon('fit')+'看原图'; $('#detailVideo').innerHTML=ico
 // What the view remembers between starts (the search text is not kept).
 const STORE_KEY='l2d-gallery-view';
 function loadView(){ try{ const value=JSON.parse(localStorage.getItem(STORE_KEY)); return value&&typeof value==='object'?value:{}; }catch{ return {}; } }
-function saveView(patch){ try{ localStorage.setItem(STORE_KEY,JSON.stringify({...loadView(),...patch})); }catch{ /* private mode: nothing is remembered */ } }
 const saved=loadView();
+let remembered=saved;
+function saveView(patch){
+  if(Object.keys(patch).every(key=>remembered[key]===patch[key])) return;
+  remembered={...remembered,...patch};
+  try{ localStorage.setItem(STORE_KEY,JSON.stringify(remembered)); }catch{ /* private mode */ }
+}
+addEventListener('storage',event=>{ if(!event.key||event.key===STORE_KEY) remembered=loadView(); });
 const pick=(value,allowed,fallback)=>allowed.includes(value)?value:fallback;
 const state={filter:pick(saved.filter,['all','new'],'all'),year:typeof saved.year==='string'?saved.year:'all',type:pick(saved.type,['all','L2D','L2D+','双形态'],'all'),favoritesOnly:false,sort:pick(saved.sort,['date-desc','date-asc','name'],'date-desc')};
 let wide=saved.wide===true;
+const narrow=matchMedia('(max-width:900px)');
+const hasDetail=()=>!wide&&!narrow.matches;
 // “收藏”筛选要等桌面版交出收藏名单后才能恢复。
 let restoreFavoritesOnly=saved.favoritesOnly===true;
 // Favorites and the tryout exist only in the desktop app, which hands them over through
@@ -392,23 +402,29 @@ function updatePageMeta(data){
   }
 }
 // One collator for every sort comparison (String#localeCompare with a locale builds one per call).
-const searchTerms=new Map();
+const sortedCatalogs=new Map();
+let matchesSearch;
 const byName=new Intl.Collator('zh-CN').compare;
 const byText=(a,b)=>a<b?-1:a>b?1:0;
 function sortedView(){
-  const term=q.value.trim().toLocaleLowerCase('zh-CN');
-  const view=skins.filter(skin=>{
-    const matchesFilter=state.filter==='all'||(state.filter==='new'&&isNew(skin));
-    const matchesYear=state.year==='all'||skin.releaseDate.startsWith(state.year+'-');
-    const matchesType=state.type==='all'||skin.type===state.type;
-    const matchesFavorite=!state.favoritesOnly||isFavorite(skin);
-    return matchesFilter&&matchesYear&&matchesType&&matchesFavorite&&(!term||searchTerms.get(skin.id).includes(term));
-  });
-  return view.sort((a,b)=>{
-    if(state.sort==='date-desc') return byText(b.releaseDate,a.releaseDate)||byName(a.character,b.character);
-    if(state.sort==='name') return byName(a.character,b.character)||byText(a.releaseDate,b.releaseDate);
-    return byText(a.releaseDate,b.releaseDate)||byName(a.character,b.character);
-  });
+  // The catalog only changes when the page reloads. Each of the three orders
+  // is sorted at most once, then filters preserve its order.
+  const {sort,filter,year,type,favoritesOnly}=state;
+  if(!sortedCatalogs.has(sort)){
+    sortedCatalogs.set(sort,[...skins].sort((a,b)=>{
+      if(sort==='name') return byName(a.character,b.character)||byText(a.releaseDate,b.releaseDate);
+      const date=byText(a.releaseDate,b.releaseDate);
+      return (sort==='date-desc'?-date:date)||byName(a.character,b.character);
+    }));
+  }
+  const matches=matchesSearch(q.value);
+  return sortedCatalogs.get(sort).filter(skin=>
+    (filter==='all'||isNew(skin))&&
+    (year==='all'||skin.releaseDate.startsWith(year+'-'))&&
+    (type==='all'||skin.type===type)&&
+    (!favoritesOnly||isFavorite(skin))&&
+    matches(skin)
+  );
 }
 function paintFavorite(button,skin,label){
   const on=isFavorite(skin);
@@ -416,22 +432,57 @@ function paintFavorite(button,skin,label){
   button.setAttribute('aria-label',(on?'取消收藏':'收藏')+label); button.title=on?'取消收藏（F）':'收藏（F）';
 }
 function toggleFavorite(skin){
-  if(!favorites||!skin) return;
-  const on=!isFavorite(skin);
-  if(on) favorites.add(skin.id); else favorites.delete(skin.id);
-  refreshFavorites();
-  Promise.resolve(saveFavorite?.(skin.id,on)).then(saved=>{
-    if(Array.isArray(saved)){ favorites=new Set(saved); refreshFavorites(); }
-  }).catch(()=>{
-    if(on) favorites.delete(skin.id); else favorites.add(skin.id);
-    refreshFavorites();
-  });
+  if(favorites&&skin) saveFavorite(skin.id,!isFavorite(skin));
 }
-// Repaints every star in place; the grid is rebuilt only when "收藏" is the current filter.
-function refreshFavorites(){
-  if(state.favoritesOnly){ render({keepScroll:true}); }
-  else for(const button of grid.querySelectorAll('.card-favorite')){ const skin=skinById.get(button.dataset.favorite); paintFavorite(button,skin,`${skin.character}「${skin.name}」`); }
-  paintDetail(false); paintViewerFavorite();
+function refreshFavorites(ids){
+  if(!favorites||!Array.isArray(ids)) return;
+  const previous=favorites;
+  favorites=new Set(ids);
+  let changed=false;
+  for(const id of new Set([...previous,...favorites])){
+    if(favorites.has(id)===previous.has(id)) continue;
+    changed=true;
+    const card=cardCache.get(id);
+    if(card) paintCardFavorite(card,skinById.get(id));
+  }
+  if(!changed) return;
+  if(state.favoritesOnly){
+    const focused=document.activeElement.closest('.card');
+    const index=currentView.indexOf(guideModal.hidden?selected:activeViewer);
+    render({keepScroll:true,animate:false,fallback:index});
+    if(!guideModal.hidden&&!closing){
+      if(!currentView.length) closeGuide();
+      else if(!currentView.includes(activeViewer)){
+        activeViewer=selected;
+        showArtwork();
+      }else updateViewerChrome();
+    }else if(focused&&!focused.isConnected){
+      (currentView.length?cardOf(selected)?.querySelector('.media-trigger'):$('#favoritesOnly'))?.focus({preventScroll:true});
+    }
+  }else paintDetail(false);
+  paintViewerFavorite();
+}
+function paintCardFavorite(card,skin){
+  let star=card.querySelector('.card-favorite');
+  if(!star){
+    star=element('button','card-favorite'); star.type='button'; star.dataset.favorite=skin.id;
+    star.innerHTML=icon('star'); card.querySelector('.card-ops').prepend(star);
+  }
+  paintFavorite(star,skin,`${skin.character}「${skin.name}」`);
+}
+function paintCardTryout(card,skin){
+  card.querySelector('.model-availability')?.remove();
+  card.querySelector('.card-play')?.remove();
+  const status=tryout.pending.get(skin.id);
+  if(status){
+    const tag=element('span','badge model-availability',status.status==='no-model'?'暂无在线模型':'试玩待核对');
+    tag.dataset.modelStatus=status.status; tag.title=status.reason||''; card.querySelector('.badges').append(tag);
+  }
+  if(isPlayable(skin)){
+    const play=element('button','card-play'); play.type='button'; play.dataset.tryout=skin.id; play.innerHTML=icon('play');
+    play.setAttribute('aria-label',`试玩${skin.character}「${skin.name}」`); play.title='试玩（P）';
+    card.querySelector('.card-ops').append(play);
+  }
 }
 function createCard(skin,index){
   const card=element('article','card'+(skin===selected?' selected':'')); card.dataset.skinId=skin.id; card.style.setProperty('--i',Math.min(index,30));
@@ -447,33 +498,25 @@ function createCard(skin,index){
   media.append(image,element('div','fallback','原图暂未下载到本机'));
   const badges=element('div','badges');
   if(isNew(skin)) badges.append(element('span','badge badge-new','NEW'));
-  const status=tryout?.pending.get(skin.id);
-  if(status){ const tag=element('span','badge model-availability',status.status==='no-model'?'暂无在线模型':'试玩待核对'); tag.dataset.modelStatus=status.status; tag.title=status.reason||''; badges.append(tag); }
   const caption=element('div','cap');
   caption.append(element('span','name',skin.character),element('span','skin',skin.name));
-  const ops=element('div','card-ops');
-  if(favorites){
-    const star=element('button','card-favorite'); star.type='button'; star.dataset.favorite=skin.id; star.innerHTML=icon('star');
-    paintFavorite(star,skin,label); ops.append(star);
-  }
-  if(isPlayable(skin)){
-    const play=element('button','card-play'); play.type='button'; play.dataset.tryout=skin.id; play.innerHTML=icon('play');
-    play.setAttribute('aria-label',`试玩${label}`); play.title='试玩（P）'; ops.append(play);
-  }
-  card.append(media,badges,caption,ops);
+  card.append(media,badges,caption,element('div','card-ops'));
+  if(favorites) paintCardFavorite(card,skin);
+  if(tryout) paintCardTryout(card,skin);
   return card;
 }
-// Cards are built once per skin and reused: searching, filtering and sorting only reorder
-// existing nodes, so their images are not requested and decoded again. Cleared when favorites
-// or the tryout arrive, because those add buttons and badges to every card.
-const cardCache=new Map();
-function cardFor(skin,index){
-  let card=cardCache.get(skin.id);
-  if(!card){ card=createCard(skin,index); cardCache.set(skin.id,card); return card; }
-  card.style.setProperty('--i',Math.min(index,30));
-  card.classList.toggle('selected',skin===selected);
-  const star=card.querySelector('.card-favorite'); if(star) paintFavorite(star,skin,`${skin.character}「${skin.name}」`);
-  return card;
+// Move only the cards whose position changes. Desktop features attach to
+// existing cards, so the original image elements and keyboard focus survive.
+const cards=GalleryView.createList(grid,createCard,(card,skin,index)=>{
+  const delay=String(Math.min(index,30));
+  if(card.style.getPropertyValue('--i')!==delay) card.style.setProperty('--i',delay);
+});
+const cardCache=cards.nodes;
+function updateGrid(next){
+  if(next.length===currentView.length&&next.every((skin,i)=>skin===currentView[i])) return false;
+  cards.update(next);
+  currentView=next;
+  return true;
 }
 function paintControls(){
   const mode=state.favoritesOnly?$('#favoritesOnly'):$(`[data-filter="${state.filter}"]`);
@@ -496,18 +539,19 @@ function paintControls(){
     chip.append(remove); chips.append(chip,' ');
   }
 }
-function render({keepScroll=false,animate=true}={}){
+function render({keepScroll=false,animate=true,fallback=0}={}){
   saveView({filter:state.filter,year:state.year,type:state.type,favoritesOnly:state.favoritesOnly||restoreFavoritesOnly,sort:state.sort});
   const scroll=grid.scrollTop;
-  currentView=sortedView();
-  grid.replaceChildren(...currentView.map(cardFor));
+  const changed=updateGrid(sortedView());
+  $('#content').classList.toggle('no-matches',!currentView.length);
+  $('#detail').hidden=!currentView.length;
   resultCount.textContent=`${currentView.length} 款`;
   emptyState.classList.toggle('visible',currentView.length===0);
   grid.hidden=currentView.length===0; clearSearch.hidden=!q.value;
   paintControls();
   if(keepScroll) grid.scrollTop=scroll;
-  else{ grid.scrollTop=0; if(animate&&!grid.classList.contains('intro')) grid.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:ms(340),easing:EASE}); }
-  if(currentView.length&&!currentView.includes(selected)) select(currentView[0],{animate:false});
+  else{ grid.scrollTop=0; if(changed&&animate&&!grid.classList.contains('intro')) grid.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:ms(340),easing:EASE}); }
+  if(currentView.length&&!currentView.includes(selected)) select(currentView[Math.max(0,Math.min(fallback,currentView.length-1))],{animate:false});
   else paintDetail(false);
 }
 function resetFilters(){
@@ -518,25 +562,44 @@ function resetFilters(){
 function smooth(change){ if(document.startViewTransition&&!reducedMotion) document.startViewTransition(change); else change(); }
 function setWide(value){
   wide=value; saveView({wide});
-  smooth(()=>{ paintControls(); cardOf(selected)?.scrollIntoView({block:'center'}); });
+  smooth(()=>{ paintControls(); paintDetail(false); cardOf(selected)?.scrollIntoView({block:'center'}); });
 }
-const cardOf=skin=>skin?grid.querySelector(`.card[data-skin-id="${skin.id}"]`):null;
+const cardOf=skin=>skin?cardCache.get(skin.id):null;
 
 /* ----- 右侧详情 ----- */
+let upgradeTimer;
 function paintDetail(animate=true){
-  const skin=selected; if(!skin) return;
+  const skin=selected;
+  if(!skin||!hasDetail()||!guideModal.hidden||!currentView.length) return;
   const art=$('#detailArt'),fav=$('#detailFavorite'),label=`${skin.character}「${skin.name}」`;
   fav.hidden=!favorites; if(favorites){ fav.innerHTML=icon('star')+(isFavorite(skin)?'已收藏':'收藏'); fav.setAttribute('aria-pressed',String(isFavorite(skin))); }
   $('#detailPlayRow').hidden=!isPlayable(skin);
   if(art.dataset.skinId===skin.id) return;
+  clearTimeout(upgradeTimer);
   art.dataset.skinId=skin.id; art.setAttribute('aria-label',`查看${label}的原图`);
   $('#detailAmbient').style.backgroundImage=`url("${thumbPath(skin)}")`;
-  // The new picture fades in over the old one, so switching never flashes an empty panel.
-  const old=[...art.querySelectorAll('img')],image=new Image(); image.alt=''; image.src=thumbPath(skin);
-  art.prepend(image); art.append(...old,$('#zoomTip'));
-  for(const node of old){ const fade=node.animate([{opacity:1},{opacity:0}],{duration:ms(animate?420:0),easing:'ease',fill:'forwards'}); fade.onfinish=()=>node.remove(); }
-  if(animate) image.animate([{transform:'scale(1.06)'},{transform:'none'}],{duration:ms(900),easing:EASE});
-  if(useThumbs){ const full=new Image(); full.src=skin.artworkPath; full.decode().then(()=>{ if(selected===skin) image.src=full.src; }).catch(()=>{}); }
+  // Keep at most one outgoing image, even with key auto-repeat.
+  const old=art.querySelector('img'),image=new Image();
+  image.alt=''; image.src=thumbPath(skin);
+  art.replaceChildren(image,$('#zoomTip'));
+  if(animate&&!reducedMotion){
+    if(old){
+      art.append(old);
+      const fade=old.animate([{opacity:1},{opacity:0}],{duration:420,easing:'ease',fill:'forwards'});
+      fade.onfinish=()=>old.remove();
+    }
+    image.animate([{transform:'scale(1.06)'},{transform:'none'}],{duration:900,easing:EASE});
+  }
+  // While the user is moving through cards, the thumbnail is sufficient.
+  if(useThumbs) upgradeTimer=setTimeout(()=>{
+    if(!hasDetail()||!guideModal.hidden||!currentView.length){
+      // Repaint when the panel returns, even if the selection is unchanged.
+      delete art.dataset.skinId;
+      return;
+    }
+    const full=new Image(); full.src=skin.artworkPath;
+    full.decode().then(()=>{ if(selected===skin&&art.firstElementChild===image) image.src=full.src; }).catch(()=>{});
+  },120);
   const info=$('#detailInfo'),meta=element('div','meta');
   meta.append(element('span','type-pill '+typeClass(skin.type),skin.type),element('span','num',skin.releaseDate));
   if(isNew(skin)){ const fresh=element('span','','新上线'); fresh.style.color='var(--gold)'; meta.append(fresh); }
@@ -544,9 +607,10 @@ function paintDetail(animate=true){
   if(animate) info.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:ms(450),easing:EASE});
 }
 function select(skin,{animate=true}={}){
-  if(!skin) return;
+  if(!skin||selected===skin) return;
+  cardOf(selected)?.classList.remove('selected');
   selected=skin; saveView({selected:skin.id});
-  for(const card of grid.querySelectorAll('.card')) card.classList.toggle('selected',card.dataset.skinId===skin.id);
+  cardOf(selected)?.classList.add('selected');
   paintDetail(animate);
 }
 function playSkin(skin){ if(skin&&isPlayable(skin)) tryout.open(skin.id); }
@@ -587,17 +651,22 @@ function paintViewerFavorite(){
   if(favorites&&activeViewer) paintFavorite(button,activeViewer,`${activeViewer.character}「${activeViewer.name}」`);
 }
 function paintViewerPlay(){ const play=$('#viewerPlay'); if(!play) return; play.hidden=!activeViewer||!isPlayable(activeViewer); $('#viewerPlayGap').hidden=play.hidden; }
+let preloadTimer,viewerTransition;
 function updateViewerChrome(){
   const index=currentView.indexOf(activeViewer);
   viewerCaption.replaceChildren(activeViewer.character,element('small','',`${activeViewer.name} · ${activeViewer.type} · ${activeViewer.releaseDate}`));
   viewerCounter.textContent=index>=0?`${index+1} / ${currentView.length}`:'';
   viewerPrev.disabled=index<=0; viewerNext.disabled=index<0||index>=currentView.length-1;
-  for(const neighbour of [currentView[index-1],currentView[index+1]]) if(neighbour) new Image().src=neighbour.artworkPath;
+  clearTimeout(preloadTimer);
+  preloadTimer=setTimeout(()=>{
+    for(const neighbour of [currentView[index-1],currentView[index+1]]) if(neighbour) new Image().src=neighbour.artworkPath;
+  },140);
   guideModal.dataset.skinId=activeViewer.id; paintViewerFavorite(); paintViewerPlay();
   guideModal.dispatchEvent(new CustomEvent('viewer-change',{detail:{skinId:activeViewer.id,mode:'artwork'}}));
 }
 function showArtwork({retry=false,direction=0}={}){
   if(!activeViewer) return;
+  viewerTransition?.cancel();
   const source=activeViewer.artworkPath;
   const label=`${activeViewer.character}「${activeViewer.name}」皮肤原图`;
   guideModal.setAttribute('aria-label',label); guideImage.alt=label;
@@ -610,7 +679,7 @@ function showArtwork({retry=false,direction=0}={}){
   if(guideImage.complete){
     if(guideImage.naturalWidth) updateImageState('ready'); else updateImageState('error');
   }
-  if(direction) viewerFrame.animate([{opacity:0,transform:`translateX(${direction*70}px) scale(.97)`},{opacity:1,transform:'none'}],{duration:ms(480),easing:EASE});
+  if(direction&&!reducedMotion) viewerTransition=viewerFrame.animate([{opacity:0,transform:`translateX(${direction*70}px) scale(.97)`},{opacity:1,transform:'none'}],{duration:ms(480),easing:EASE});
 }
 function flip(rect){ const now=viewerFrame.getBoundingClientRect(); return `translate(${rect.left-now.left}px,${rect.top-now.top}px) scale(${rect.width/now.width},${rect.height/now.height})`; }
 function openViewer(skin,from){
@@ -621,28 +690,39 @@ function openViewer(skin,from){
   activeViewer=skin;
   guideModal.hidden=false; document.body.classList.add('guide-open');
   layoutGuide(); showArtwork();
-  requestAnimationFrame(()=>guideModal.classList.add('shown'));
+  requestAnimationFrame(()=>{ if(!guideModal.hidden&&!closing) guideModal.classList.add('shown'); });
   // Grows out of the card's picture.
   const rect=wasHidden&&from?.getBoundingClientRect();
-  if(rect&&rect.width) viewerFrame.animate([{transformOrigin:'0 0',transform:flip(rect)},{transformOrigin:'0 0',transform:'none'}],{duration:ms(560),easing:EASE});
+  if(rect&&rect.width&&!viewerFrame.hidden&&!reducedMotion) viewerTransition=viewerFrame.animate([{transformOrigin:'0 0',transform:flip(rect)},{transformOrigin:'0 0',transform:'none'}],{duration:ms(560),easing:EASE});
   guideClose.focus({preventScroll:true});
 }
 function stepViewer(delta){
   const index=currentView.indexOf(activeViewer),next=currentView[index+delta];
-  if(index<0) return;
-  if(!next){ viewerFrame.animate([{transform:'none'},{transform:`translateX(${-delta*18}px)`},{transform:'none'}],{duration:ms(300),easing:EASE}); return; }
+  if(index<0||closing||!delta) return;
+  if(!next){
+    if(reducedMotion)return;
+    viewerTransition?.cancel();
+    viewerTransition=viewerFrame.animate([{transform:'none'},{transform:`translateX(${-delta*18}px)`},{transform:'none'}],{duration:ms(300),easing:EASE});
+    return;
+  }
   activeViewer=next; select(next,{animate:false}); cardOf(next)?.scrollIntoView({block:'nearest'});
-  showArtwork({direction:delta});
+  showArtwork({direction:Math.sign(delta)});
 }
 function closeGuide(){
   if(guideModal.hidden||closing) return;
+  clearTimeout(preloadTimer);
+  viewerTransition?.cancel();
   const finish=()=>{
     closing=null; guideModal.hidden=true; guideModal.classList.remove('shown'); document.body.classList.remove('guide-open');
     pointers.clear(); guideStage.classList.remove('dragging');
-    const target=cardOf(activeViewer)?.querySelector('.media-trigger')||guideReturnFocus;
-    if(target&&target.isConnected) target.focus({preventScroll:true});
+    paintDetail(false);
+    const target=cardOf(activeViewer)?.querySelector('.media-trigger');
+    const fallback=state.favoritesOnly&&!currentView.length?$('#favoritesOnly'):
+      guideReturnFocus?.isConnected&&!guideReturnFocus.closest('[hidden]')?guideReturnFocus:q;
+    (target?.isConnected?target:fallback).focus({preventScroll:true});
   };
   zoom=1; panX=0; panY=0; applyGuideTransform();
+  if(reducedMotion||viewerFrame.hidden){ finish(); return; }
   guideModal.classList.remove('shown');
   const rect=cardOf(activeViewer)?.querySelector('.thumb')?.getBoundingClientRect();
   const visible=rect&&rect.width&&rect.bottom>0&&rect.top<innerHeight&&!viewerFrame.hidden;
@@ -659,12 +739,12 @@ grid.addEventListener('click',event=>{
   const artwork=event.target.closest('[data-open-artwork]'); if(!artwork) return;
   const skin=skinById.get(artwork.dataset.skinId);
   select(skin);
-  // Standard view: a mouse click selects and a double click opens. Enter (or the wide view) opens at once.
-  if(wide||event.detail===0) openViewer(skin,artwork.querySelector('.thumb'));
+  // When there is no detail panel, a single tap must open the artwork.
+  if(!hasDetail()||event.detail===0) openViewer(skin,artwork.querySelector('.thumb'));
 });
 grid.addEventListener('dblclick',event=>{
   const artwork=event.target.closest('[data-open-artwork]');
-  if(artwork&&!wide) openViewer(skinById.get(artwork.dataset.skinId),artwork.querySelector('.thumb'));
+  if(artwork&&hasDetail()) openViewer(skinById.get(artwork.dataset.skinId),artwork.querySelector('.thumb'));
 });
 grid.addEventListener('focusin',event=>{
   const artwork=event.target.closest('[data-open-artwork]'),skin=artwork&&skinById.get(artwork.dataset.skinId);
@@ -673,14 +753,18 @@ grid.addEventListener('focusin',event=>{
 // Arrow keys move between cards; F favorites and P plays the focused card.
 grid.addEventListener('keydown',event=>{
   const card=event.target.closest('.card'); if(!card) return;
-  const cards=[...grid.querySelectorAll('.card')],index=cards.indexOf(card);
-  const columns=cards.filter(node=>node.offsetTop===card.offsetTop).length||1;
-  const move={ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns,ArrowDown:columns}[event.key],skin=skinById.get(card.dataset.skinId);
-  if(move){
-    event.preventDefault(); const next=cards[index+move]?.querySelector('.media-trigger');
-    if(next){ next.focus({preventScroll:true}); next.scrollIntoView({block:'nearest',behavior:reducedMotion?'auto':'smooth'}); }
-  }else if(event.key.toLowerCase()==='f') toggleFavorite(skin);
-  else if(event.key.toLowerCase()==='p') playSkin(skin);
+  if(event.ctrlKey||event.metaKey||event.altKey||event.isComposing) return;
+  const skin=skinById.get(card.dataset.skinId),key=event.key.toLowerCase();
+  if(key==='f'||key==='p'){
+    if(!event.repeat) key==='f'?toggleFavorite(skin):playSkin(skin);
+    return;
+  }
+  const columns=key==='arrowup'||key==='arrowdown'?getComputedStyle(grid).gridTemplateColumns.split(' ').length:1;
+  const target=GalleryView.cardIndex(event.key,currentView.indexOf(skin),columns,currentView.length);
+  if(target===null) return;
+  event.preventDefault();
+  const next=cardOf(currentView[target])?.querySelector('.media-trigger');
+  if(next){ next.focus({preventScroll:true}); next.scrollIntoView({block:'nearest',behavior:reducedMotion?'auto':'smooth'}); }
 });
 // The scroll position is written once scrolling settles (and when the page goes away), not on every scroll event.
 let scrollSaveTimer=0;
@@ -705,7 +789,18 @@ function toggleFilters(open=!filterPanel.classList.contains('open')){ filterPane
 $('#filterButton').addEventListener('click',()=>toggleFilters());
 document.addEventListener('pointerdown',event=>{ if(!event.target.closest('#filterPanel,#filterButton')) toggleFilters(false); });
 $('#viewToggle').addEventListener('click',()=>setWide(!wide));
-q.addEventListener('input',()=>render());
+q.addEventListener('input',event=>{ if(!event.isComposing) render(); });
+q.addEventListener('compositionend',()=>render());
+q.addEventListener('keydown',event=>{
+  if(event.isComposing||event.keyCode===229||!currentView.length) return;
+  if(event.key==='ArrowDown'||event.key==='Enter'){
+    event.preventDefault();
+    const first=currentView[0],button=cardOf(first).querySelector('.media-trigger');
+    button.focus({preventScroll:true});
+    button.scrollIntoView({block:'nearest'});
+    if(event.key==='Enter') openViewer(first,button.querySelector('.thumb'));
+  }
+});
 clearSearch.addEventListener('click',()=>{ q.value=''; q.focus(); render(); });
 $('#resetFilters').addEventListener('click',resetFilters);
 $('#reloadData').addEventListener('click',()=>window.location.reload());
@@ -758,25 +853,32 @@ function releasePointer(event){
 }
 guideStage.addEventListener('pointerup',releasePointer);
 guideStage.addEventListener('pointercancel',releasePointer);
+narrow.addEventListener('change',()=>paintDetail(false));
 window.addEventListener('resize',()=>{ paintControls(); if(!guideModal.hidden) fitGuide(); });
 document.addEventListener('keydown',event=>{
+  if(event.isComposing||document.querySelector('dialog[open]')) return;
   const typing=event.target instanceof Element&&event.target.closest('input,select,textarea,dialog');
   if(guideModal.hidden){
-    if(document.querySelector('dialog[open]')) return;
     if((event.key==='/'&&!typing)||(event.ctrlKey&&event.key.toLowerCase()==='f')){ event.preventDefault(); q.focus(); q.select(); }
     else if(event.key.toLowerCase()==='w'&&!typing&&!event.ctrlKey&&!event.altKey&&!event.metaKey) setWide(!wide);
     else if(event.key==='Escape'){ if(filterPanel.classList.contains('open')) toggleFilters(false); else if(document.activeElement===q&&q.value){ q.value=''; render(); } }
     return;
   }
+  if(event.ctrlKey||event.altKey||event.metaKey) return;
   const key=event.key.toLowerCase();
   if(event.key==='Escape'){ event.preventDefault(); closeGuide(); }
   else if(event.key==='ArrowLeft'){ event.preventDefault(); stepViewer(-1); }
   else if(event.key==='ArrowRight'){ event.preventDefault(); stepViewer(1); }
+  else if(event.key==='Home'||event.key==='End'){
+    event.preventDefault();
+    const target=event.key==='Home'?0:currentView.length-1;
+    stepViewer(target-currentView.indexOf(activeViewer));
+  }
   else if(event.key==='+'||event.key==='=') setZoom(zoom*1.28);
   else if(event.key==='-') setZoom(zoom*.78);
   else if(event.key==='0') fitGuide();
   else if(event.key==='1') actualGuide();
-  else if(key==='f') toggleFavorite(activeViewer);
+  else if(key==='f'&&!event.repeat) toggleFavorite(activeViewer);
   else if(key==='p'){ const skin=activeViewer; if(isPlayable(skin)){ closeGuide(); playSkin(skin); } }
   else if(event.key==='Tab'){
     const buttons=[...guideModal.querySelectorAll('button')].filter(button=>!button.disabled&&!button.closest('[hidden]'));
@@ -785,71 +887,53 @@ document.addEventListener('keydown',event=>{
     else if(!event.shiftKey&&document.activeElement===last){ event.preventDefault(); first.focus(); }
   }
 });
-// 鼠标停留时的名称提示：用和界面一致的样式，代替系统自带的提示条。
-// 任何元素的 title 都会被接管（title 被移到 data-tip），所以别处照常写 title 即可。
-(()=>{
-  const tip=document.createElement('div'); tip.className='tip'; tip.setAttribute('role','tooltip'); document.body.append(tip);
-  let target=null,timer=0;
-  const adopt=node=>{ if(node.nodeType===1&&node.hasAttribute('title')){ const text=node.getAttribute('title'); node.removeAttribute('title'); if(text) node.dataset.tip=text; else delete node.dataset.tip; if(node===target) paint(); } };
-  function paint(){
-    const text=target?.dataset.tip; if(!text) return hide();
-    // “收藏（F）” -> 文字 + 按键标记
-    const key=/^(.*?)（([^（）]{1,12})）$/.exec(text);
-    tip.replaceChildren(key?key[1]:text); if(key){ const kbd=document.createElement('kbd'); kbd.textContent=key[2]; tip.append(kbd); }
-    const box=target.getBoundingClientRect(),width=tip.offsetWidth,height=tip.offsetHeight;
-    // 第一次出现时直接到位，已经显示时才滑到下一个按钮。
-    tip.style.transition=tip.classList.contains('show')?'':'opacity .16s ease';
-    const place=((target,box,width,height)=>({x:box.left+box.width/2-width/2,y:box.top-height-9>=6?box.top-height-9:box.bottom+9}))(target,box,width,height);
-    tip.style.transform=`translate(${Math.round(Math.max(8,Math.min(innerWidth-width-8,place.x)))}px,${Math.round(place.y)}px)`;
-    tip.classList.add('show');
-  }
-  function hide(){ clearTimeout(timer); target=null; tip.classList.remove('show'); }
-  function show(node,delay){ if(node===target) return; hide(); if(!node) return; target=node; timer=setTimeout(paint,delay); }
-  document.addEventListener('pointerover',event=>{ const node=event.target instanceof Element?event.target.closest('[title],[data-tip]'):null; if(node) adopt(node); show(node,tip.classList.contains('show')?60:380); });
-  document.addEventListener('focusin',event=>{ const node=event.target instanceof Element?event.target.closest('[title],[data-tip]'):null; if(node){ adopt(node); if(node.matches(':focus-visible')) show(node,380); } });
-  document.addEventListener('focusout',hide); document.addEventListener('pointerdown',hide,true); document.addEventListener('keydown',hide,true);
-  document.addEventListener('scroll',hide,true); window.addEventListener('blur',hide);
-  document.documentElement.addEventListener('pointerleave',hide);
-  new MutationObserver(records=>{ for(const record of records) adopt(record.target); }).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['title']});
-  for(const node of document.querySelectorAll('[title]')) adopt(node);
-})();
+GalleryView.installTooltips();
+
 // What the desktop shell (desktop/renderer.js) uses.
 window.l2dGallery={
   icon,
   // Reloads card images that finished downloading after the page opened.
-  retryFailedImages(){ for(const card of grid.querySelectorAll('.card.image-failed')){ const img=card.querySelector('.thumb'); const src=img.getAttribute('src'); img.removeAttribute('src'); img.src=src; } },
+  retryFailedImages(){
+    for(const card of cardCache.values()){
+      if(!card.classList.contains('image-failed')) continue;
+      const img=card.querySelector('.thumb'),src=img.getAttribute('src');
+      img.removeAttribute('src'); img.src=src;
+    }
+    const image=$('#detailArt img');
+    if(image?.complete&&!image.naturalWidth){ delete $('#detailArt').dataset.skinId; paintDetail(false); }
+  },
   // ids saved in .desktop-data, and save(id,on) resolving to the saved ids.
   enableFavorites(ids,save){
-    favorites=new Set(Array.isArray(ids)?ids:[]); saveFavorite=save; cardCache.clear();
+    favorites=new Set(Array.isArray(ids)?ids:[]);
+    saveFavorite=GalleryView.favoriteWriter(save,refreshFavorites,()=>{ /* Desktop shows a recovery dialog. */ });
+    for(const [id,card] of cardCache) paintCardFavorite(card,skinById.get(id));
     $('#favoritesOnly').hidden=false;
     if(restoreFavoritesOnly){ state.favoritesOnly=true; state.filter='all'; } restoreFavoritesOnly=false;
-    render({keepScroll:true,animate:false}); paintDetail(false);
+    render({keepScroll:true,animate:false}); paintViewerFavorite();
   },
   // Favorites changed somewhere else (the tryout): repaint the stars.
-  setFavorites(ids){ if(!favorites) return; favorites=new Set(Array.isArray(ids)?ids:[]); refreshFavorites(); },
+  setFavorites:refreshFavorites,
   // playable: Map of skin id -> sample; pending: Map of skin id -> {status, reason}; open(id) starts the tryout.
   enableTryout(options){
-    tryout={playable:options.playable,pending:options.pending||new Map(),open:options.open}; cardCache.clear();
+    tryout={playable:options.playable,pending:options.pending||new Map(),open:options.open};
+    for(const [id,card] of cardCache) paintCardTryout(card,skinById.get(id));
     if(!$('#viewerPlay')){
       const play=element('button','primary'); play.type='button'; play.id='viewerPlay'; play.innerHTML=icon('play')+'进入试玩'; play.title='进入试玩（P）';
       play.addEventListener('click',()=>{ const skin=activeViewer; closeGuide(); playSkin(skin); });
       const gap=element('span','sep'); gap.id='viewerPlayGap'; $('#viewerActions').append(play,gap);
     }
-    paintViewerPlay();
-    render({keepScroll:true,animate:false}); paintDetail(false);
+    paintViewerPlay(); paintDetail(false);
   },
   // Used by the self-test: back to the default view, whatever the last session left.
-  resetView(){ clearTimeout(scrollSaveTimer); scrollSaveTimer=0; try{ localStorage.removeItem(STORE_KEY); }catch{} wide=false; grid.classList.remove('intro'); resetFilters(); },
+  resetView(){ clearTimeout(scrollSaveTimer); scrollSaveTimer=0; try{ localStorage.removeItem(STORE_KEY); }catch{} remembered={}; wide=false; grid.classList.remove('intro'); resetFilters(); },
   viewer:{ close:closeGuide, get skin(){ return guideModal.hidden?null:activeViewer; } },
   get selected(){ return selected; }
 };
 try{
   const data=validateData(window.L2D_SKINS_DATA);
   skins=data.skins;
-  for(const skin of skins){
-    skinById.set(skin.id,skin);
-    searchTerms.set(skin.id,(skin.character+' '+skin.name).toLocaleLowerCase('zh-CN'));
-  }
+  skinById=new Map(skins.map(skin=>[skin.id,skin]));
+  matchesSearch=GalleryView.searchIndex(skins);
   updatePageMeta(data);
   selected=skinById.get(saved.selected)||null;
   render({animate:false});

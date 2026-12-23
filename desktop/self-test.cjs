@@ -18,6 +18,19 @@ exports.run = async ({window,libraryRoot,errors,currentState,liveSync}) => {
   assert.equal(initial.originals,initial.cards);
   assert.equal(initial.guideUi,0); // gameplay guides were retired in 2026-11
   assert.equal(initial.nodeExposed,'undefined');
+  // Searching and clearing must preserve the original cards and their images.
+  const result = await evaluate(`(()=>{
+    const grid=document.querySelector('#grid'), search=document.querySelector('#search');
+    const cards=[...grid.children], images=cards.map(card=>card.querySelector('.thumb'));
+    const skin=window.L2D_SKINS_DATA.skins.find(row=>row.id===cards[0].dataset.skinId);
+    search.value=skin.name+'　'+skin.character;
+    search.dispatchEvent(new Event('input'));
+    const match=grid.firstElementChild===cards[0];
+    document.querySelector('#clearSearch').click();
+    return match && cards.length===grid.children.length && cards.every((card,i)=>
+      card===grid.children[i] && card.querySelector('.thumb')===images[i]);
+  })()`);
+  assert.equal(result,true);
   assert.equal(initial.bridge,'function');
   // Each card's favorite star and tryout button must be clickable, not covered by one another.
   // The newest skin may still be waiting for its tryout check (no play button), so use the first playable card.
