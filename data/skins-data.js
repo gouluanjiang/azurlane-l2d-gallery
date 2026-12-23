@@ -1,8 +1,8 @@
 window.L2D_SKINS_DATA = {
   "schemaVersion": 2,
-  "version": "20261219T075216535Z-5696c1a3fc72",
-  "updatedTo": "2026-11-24",
-  "checkedAt": "2026-12-19T07:52:16.535Z",
+  "version": "20261223T084524379Z-546de5e5db26",
+  "updatedTo": "2026-12-16",
+  "checkedAt": "2026-12-23T08:45:24.379Z",
   "skins": [
     {
       "id": "azl-3952c66d501a9c8b",
@@ -4406,7 +4406,70 @@ window.L2D_SKINS_DATA = {
       "wikiImage": "File:那不勒斯换装2.jpg",
       "artworkSha256": "a9371a6364236b222ed7c6cc810089908d414febf3d97817f230829c3572e460",
       "artworkBytes": 715125
+    },
+    {
+      "id": "azl-1533b228ee4fc976",
+      "character": "空想",
+      "name": "怦然心动！",
+      "variant": "换装",
+      "type": "双形态",
+      "releaseDate": "2026-12-16",
+      "artworkPath": "assets/skins/azl-1533b228ee4fc976.jpg",
+      "guidePath": null,
+      "artworkSource": "https://patchwiki.biligame.com/images/blhx/9/9c/b1z5qddf5rowr4xx61f7zyqw26cp3zx.jpg",
+      "guideSource": null,
+      "guideConfirmed": false,
+      "announcementSource": "https://game.bilibili.com/blhx/news/#news_detail_id=18727",
+      "announcementApi": "https://api.biligame.com/news/18727",
+      "announcementBodySha256": "f8e29bca9598a9d0658d1d81c3e3b8a070d2871bb647fb5c4cfafa9124150e3d",
+      "announcedCharacter": "空想",
+      "wikiSource": "https://wiki.biligame.com/blhx/%E6%A8%A1%E5%9D%97%3AClothList%2Fjson",
+      "wikiImage": "File:空想换装.jpg",
+      "artworkSha256": "2ff4fea14616850d9395ed9666996b0b5e319fc3ce6448fe30285d2984944fb3",
+      "artworkBytes": 1035310
+    },
+    {
+      "id": "azl-e253fe6b0cfea7e6",
+      "character": "诺曼底",
+      "name": "今夜，由谁征服？",
+      "variant": "换装",
+      "type": "L2D+",
+      "releaseDate": "2026-12-16",
+      "artworkPath": "assets/skins/azl-e253fe6b0cfea7e6.jpg",
+      "guidePath": null,
+      "artworkSource": "https://patchwiki.biligame.com/images/blhx/b/be/cmiupj6oeuuwytckrui89fadllfjh2a.jpg",
+      "guideSource": null,
+      "guideConfirmed": false,
+      "announcementSource": "https://game.bilibili.com/blhx/news/#news_detail_id=18727",
+      "announcementApi": "https://api.biligame.com/news/18727",
+      "announcementBodySha256": "f8e29bca9598a9d0658d1d81c3e3b8a070d2871bb647fb5c4cfafa9124150e3d",
+      "announcedCharacter": "诺曼底",
+      "wikiSource": "https://wiki.biligame.com/blhx/%E6%A8%A1%E5%9D%97%3AClothList%2Fjson",
+      "wikiImage": "File:诺曼底换装.jpg",
+      "artworkSha256": "fe55291fb5861d1188a316a36007f68ae611c39af9d9c55c59fc6fd43f17e02b",
+      "artworkBytes": 812140
+    },
+    {
+      "id": "azl-b1697f0aa62ebe1d",
+      "character": "阿尔比恩",
+      "name": "生涩的游戏时光",
+      "variant": "换装4",
+      "type": "L2D+",
+      "releaseDate": "2026-12-16",
+      "artworkPath": "assets/skins/azl-b1697f0aa62ebe1d.jpg",
+      "guidePath": null,
+      "artworkSource": "https://patchwiki.biligame.com/images/blhx/b/b3/tjz6m2kxab0xhlm4ew6b490nqn7agta.jpg",
+      "guideSource": null,
+      "guideConfirmed": false,
+      "announcementSource": "https://game.bilibili.com/blhx/news/#news_detail_id=18727",
+      "announcementApi": "https://api.biligame.com/news/18727",
+      "announcementBodySha256": "f8e29bca9598a9d0658d1d81c3e3b8a070d2871bb647fb5c4cfafa9124150e3d",
+      "announcedCharacter": "阿尔比恩",
+      "wikiSource": "https://wiki.biligame.com/blhx/%E6%A8%A1%E5%9D%97%3AClothList%2Fjson",
+      "wikiImage": "File:阿尔比恩换装4.jpg",
+      "artworkSha256": "d931c58358557065c893a9a1e13d347b035232811fbce8d97d9cc814ee619c12",
+      "artworkBytes": 864627
     }
   ],
-  "reviewCount": 3
+  "reviewCount": 0
 };

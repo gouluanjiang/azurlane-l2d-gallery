@@ -1,7 +1,7 @@
 {
-  "status": "review_required",
-  "checkedAt": "2026-12-19T07:52:16.535Z",
-  "since": "2026-11-04",
+  "status": "success",
+  "checkedAt": "2026-12-23T08:45:24.379Z",
+  "since": "2026-11-08",
   "sources": [
     {
       "name": "碧蓝航线官网公告列表",
@@ -27,41 +27,12 @@
       "name": "模块:ClothList/json",
       "url": "https://wiki.biligame.com/blhx/%E6%A8%A1%E5%9D%97%3AClothList%2Fjson",
       "apiUrl": "https://wiki.biligame.com/blhx/api.php?format=json&formatversion=2&action=query&prop=revisions&rvprop=ids%7Ctimestamp%7Ccontent&rvslots=main&redirects=1&titles=%E6%A8%A1%E5%9D%97%3AClothList%2Fjson",
-      "revisionId": 424222,
-      "revisionTimestamp": "2026-11-25T15:35:10Z",
-      "bodySha256": "ff6ed5ad00b15b49c3666dbf29c5e9552ac7c21df0514dafb7e9a76022fe3343"
-    },
-    {
-      "name": "2026年12月16日10:00港区改建",
-      "url": "https://wiki.biligame.com/blhx/2026%E5%B9%B412%E6%9C%8816%E6%97%A510%3A00%E6%B8%AF%E5%8C%BA%E6%94%B9%E5%BB%BA",
-      "apiUrl": "https://wiki.biligame.com/blhx/api.php?format=json&formatversion=2&action=query&prop=revisions&rvprop=ids%7Ctimestamp%7Ccontent&rvslots=main&redirects=1&titles=2026%E5%B9%B412%E6%9C%8816%E6%97%A510%3A00%E6%B8%AF%E5%8C%BA%E6%94%B9%E5%BB%BA",
-      "revisionId": 427752,
-      "revisionTimestamp": "2026-12-15T10:23:30Z",
-      "bodySha256": "c694944d8c9de2d2fccc988a47813b739761b5e81c9ef4f06661598f6c218cde"
-    },
-    {
-      "name": "碧蓝海事局致我的主角活动专题",
-      "url": "https://wiki.biligame.com/blhx/%E7%A2%A7%E8%93%9D%E6%B5%B7%E4%BA%8B%E5%B1%80%E8%87%B4%E6%88%91%E7%9A%84%E4%B8%BB%E8%A7%92%E6%B4%BB%E5%8A%A8%E4%B8%93%E9%A2%98",
-      "apiUrl": "https://wiki.biligame.com/blhx/api.php?format=json&formatversion=2&action=query&prop=revisions&rvprop=ids%7Ctimestamp%7Ccontent&rvslots=main&redirects=1&titles=%E7%A2%A7%E8%93%9D%E6%B5%B7%E4%BA%8B%E5%B1%80%E8%87%B4%E6%88%91%E7%9A%84%E4%B8%BB%E8%A7%92%E6%B4%BB%E5%8A%A8%E4%B8%93%E9%A2%98",
-      "revisionId": 428684,
-      "revisionTimestamp": "2026-12-19T06:58:51Z",
-      "bodySha256": "2ecd1ee9ec203b1fc4dc8177581e959b9c52f2538e8f09df27213580b41f6949"
+      "revisionId": 428865,
+      "revisionTimestamp": "2026-12-20T05:43:19Z",
+      "bodySha256": "362100df433cff7d6d265c6959bcdbdd262921a8b841f7d1e1ce296f9177d1c5"
     }
   ],
   "announcements": [
-    {
-      "id": 18549,
-      "title": "2026维护公告（2026年11月5日10:00）",
-      "date": "2026-11-05",
-      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18549",
-      "apiUrl": "https://api.biligame.com/news/18549",
-      "bodySha256": "f1deeeda763b989616e1f3356bd7623e998df28051f0858f14490d8b8d3e7d61",
-      "bodyCharacters": 2096,
-      "newSkins": [],
-      "returningSkins": [],
-      "acceptedIds": [],
-      "reviewCount": 0
-    },
     {
       "id": 18574,
       "title": "2026维护公告（2026年11月12日10:00）",
@@ -347,12 +318,16 @@
           "evidence": "埃格妮丝-「私密闲暇时」【Live2D】"
         }
       ],
-      "acceptedIds": [],
-      "reviewCount": 3
+      "acceptedIds": [
+        "azl-1533b228ee4fc976",
+        "azl-e253fe6b0cfea7e6",
+        "azl-b1697f0aa62ebe1d"
+      ],
+      "reviewCount": 0
     }
   ],
   "warnings": [],
-  "newCount": 0,
-  "reviewCount": 3,
+  "newCount": 3,
+  "reviewCount": 0,
   "latestAnnouncement": "2026-12-16"
 }
