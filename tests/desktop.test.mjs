@@ -27,7 +27,8 @@ test('desktop protocol serves only gallery code, mirror and local image paths',(
     fs.mkdirSync(path.join(root,'assets/skins'),{recursive:true});fs.writeFileSync(path.join(root,'assets/skins/example.jpg'),'image');
     fs.mkdirSync(path.join(root,'data'));fs.writeFileSync(path.join(root,'data/skins-data.js'),'catalog');
     assert.equal(policy.localResource('l2d://gallery/assets/skins/example.jpg',root,root),path.join(root,'assets/skins/example.jpg'));
-    for(const url of ['l2d://gallery/local-config.json','l2d://gallery/.git/config','l2d://gallery/assets/%2e%2e%5csecret.jpg','l2d://other/data/skins-data.js','https://gallery/data/skins-data.js','l2d://gallery/assets/code.js'])assert.throws(()=>policy.localResource(url,root,root));
+    assert.equal(policy.localResource('l2d://gallery/desktop/gallery-view.js',root,'app'),path.join('app','desktop/gallery-view.js'));
+    for(const url of ['l2d://gallery/desktop/main.cjs','l2d://gallery/local-config.json','l2d://gallery/.git/config','l2d://gallery/assets/%2e%2e%5csecret.jpg','l2d://other/data/skins-data.js','https://gallery/data/skins-data.js','l2d://gallery/assets/code.js'])assert.throws(()=>policy.localResource(url,root,root));
   }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 test('external navigation cannot launch executable protocols or unrelated sites',()=>{
