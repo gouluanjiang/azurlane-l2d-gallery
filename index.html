@@ -575,6 +575,7 @@ function paintControls(){
     chip.append(element('span','',label),remove); chips.append(chip);
   }
 }
+let gridTransition;
 function render({keepScroll=false,animate=true,fallback=0}={}){
   saveView({filter:state.filter,year:state.year,type:state.type,favoritesOnly:state.favoritesOnly||restoreFavoritesOnly,sort:state.sort});
   const scroll=grid.scrollTop;
@@ -585,10 +586,18 @@ function render({keepScroll=false,animate=true,fallback=0}={}){
   emptyState.classList.toggle('visible',currentView.length===0);
   grid.hidden=currentView.length===0; clearSearch.hidden=!q.value;
   paintControls();
-  if(keepScroll) grid.scrollTop=scroll;
-  else{ grid.scrollTop=0; if(changed&&animate&&!grid.classList.contains('intro')) grid.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:ms(340),easing:EASE}); }
+  if(changed||!animate){ gridTransition?.cancel(); gridTransition=null; }
+  grid.scrollTop=keepScroll?scroll:0;
+  if(changed&&animate&&!keepScroll&&!reducedMotion&&!grid.hidden&&!grid.classList.contains('intro')){
+    gridTransition=grid.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:340,easing:EASE});
+  }
   if(currentView.length&&!currentView.includes(selected)) select(currentView[Math.max(0,Math.min(fallback,currentView.length-1))],{animate:false});
   else paintDetail(false);
+}
+function renderSearch(){
+  // Keep every keystroke visible, including input during the initial card entrance.
+  grid.classList.remove('intro');
+  render({animate:false});
 }
 function resetFilters(){
   state.filter='all'; state.year='all'; state.type='all'; state.favoritesOnly=false; state.sort='date-desc'; q.value='';
@@ -608,7 +617,14 @@ function paintDetail(animate=true){
   const skin=selected;
   if(!skin||!hasDetail()||!guideModal.hidden||!currentView.length) return;
   const art=$('#detailArt'),fav=$('#detailFavorite'),label=`${skin.character}「${skin.name}」`;
-  fav.hidden=!favorites; if(favorites){ fav.innerHTML=icon('star')+(isFavorite(skin)?'已收藏':'收藏'); fav.setAttribute('aria-pressed',String(isFavorite(skin))); }
+  fav.hidden=!favorites;
+  if(favorites){
+    const on=isFavorite(skin);
+    if(!fav.firstElementChild||fav.getAttribute('aria-pressed')!==String(on)){
+      fav.innerHTML=icon('star')+(on?'已收藏':'收藏');
+      fav.setAttribute('aria-pressed',String(on));
+    }
+  }
   $('#detailPlayRow').hidden=!isPlayable(skin);
   if(art.dataset.skinId===skin.id) return;
   clearTimeout(upgradeTimer);
@@ -823,16 +839,16 @@ sortOrder.addEventListener('change',()=>{ state.sort=sortOrder.value; render(); 
 $('#clearFilters').addEventListener('click',()=>{ state.type='all'; state.year='all'; render(); });
 $('#activeChips').addEventListener('click',event=>{
   const key=event.target.closest('[data-clear]')?.dataset.clear; if(!key) return;
-  if(key==='search') q.value=''; else state[key]='all';
-  render();
+  if(key==='search'){ q.value=''; renderSearch(); }
+  else{ state[key]='all'; render(); }
 });
 const filterPanel=$('#filterPanel');
 function toggleFilters(open=!filterPanel.classList.contains('open')){ filterPanel.classList.toggle('open',open); $('#filterButton').setAttribute('aria-expanded',String(open)); }
 $('#filterButton').addEventListener('click',()=>toggleFilters());
 document.addEventListener('pointerdown',event=>{ if(!event.target.closest('#filterPanel,#filterButton')) toggleFilters(false); });
 $('#viewToggle').addEventListener('click',()=>setWide(!wide));
-q.addEventListener('input',event=>{ if(!event.isComposing) render(); });
-q.addEventListener('compositionend',()=>render());
+q.addEventListener('input',event=>{ if(!event.isComposing) renderSearch(); });
+q.addEventListener('compositionend',renderSearch);
 q.addEventListener('keydown',event=>{
   if(event.isComposing||event.keyCode===229||!currentView.length) return;
   if(event.key==='ArrowDown'||event.key==='Enter'){
@@ -843,7 +859,7 @@ q.addEventListener('keydown',event=>{
     if(event.key==='Enter') openViewer(first,button.querySelector('.thumb'));
   }
 });
-clearSearch.addEventListener('click',()=>{ q.value=''; q.focus(); render(); });
+clearSearch.addEventListener('click',()=>{ q.value=''; q.focus(); renderSearch(); });
 $('#resetFilters').addEventListener('click',resetFilters);
 $('#reloadData').addEventListener('click',()=>window.location.reload());
 $('#detailArt').addEventListener('click',()=>openViewer(selected,cardOf(selected)?.querySelector('.thumb')));
@@ -921,7 +937,7 @@ document.addEventListener('keydown',event=>{
   if(guideModal.hidden){
     if((event.key==='/'&&!typing)||(event.ctrlKey&&event.key.toLowerCase()==='f')){ event.preventDefault(); q.focus(); q.select(); }
     else if(event.key.toLowerCase()==='w'&&!narrow.matches&&!typing&&!event.ctrlKey&&!event.altKey&&!event.metaKey) setWide(!wide);
-    else if(event.key==='Escape'){ if(filterPanel.classList.contains('open')) toggleFilters(false); else if(document.activeElement===q&&q.value){ q.value=''; render(); } }
+    else if(event.key==='Escape'){ if(filterPanel.classList.contains('open')) toggleFilters(false); else if(document.activeElement===q&&q.value){ q.value=''; renderSearch(); } }
     return;
   }
   if(event.ctrlKey||event.altKey||event.metaKey) return;

@@ -26,14 +26,15 @@ exports.run = async ({window,libraryRoot,errors,currentState,liveSync}) => {
     const skin=window.L2D_SKINS_DATA.skins.find(row=>row.id===cards[0].dataset.skinId);
     search.value=skin.name+'　'+skin.character;
     search.dispatchEvent(new Event('input'));
-    const match=grid.firstElementChild===cards[0];
+    const visible=()=>getComputedStyle(grid).opacity==='1'&&!grid.getAnimations().length;
+    const match=grid.firstElementChild===cards[0]&&visible();
     search.value='A'.repeat(350);
     search.dispatchEvent(new Event('input'));
     const clear=document.querySelector('#activeChips [data-clear="search"]');
     const box=clear.getBoundingClientRect();
     const reachable=clear.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2));
     clear.click();
-    return match && reachable && !search.value && viewIcon===document.querySelector('#viewToggle svg') &&
+    return match && reachable && visible() && !search.value && viewIcon===document.querySelector('#viewToggle svg') &&
       cards.length===grid.children.length && cards.every((card,i)=>
       card===grid.children[i] && card.querySelector('.thumb')===images[i]);
   })()`);
@@ -90,7 +91,9 @@ exports.run = async ({window,libraryRoot,errors,currentState,liveSync}) => {
     assert.deepEqual(entry, cards[index]);
   }
   paging.playableCount = cards.filter(card => card.play).length;
-  await evaluate("document.querySelector('#guideClose').click();document.querySelector('#desktop-settings').click()");
+  await evaluate("document.querySelector('#guideClose').click()");
+  await until(()=>evaluate("document.querySelector('#guideModal').hidden && !document.body.classList.contains('guide-open')"),'大图已关闭');
+  await evaluate("document.querySelector('#desktop-settings').click()");
   assert.equal(await evaluate("document.querySelector('#desktop-settings-dialog').open"),true);
   await evaluate("document.querySelector('#desktop-settings-dialog [data-close]').click();document.querySelector('#desktop-details').click()");
   assert.equal(await evaluate("document.querySelector('#desktop-log-dialog').open"),true);
@@ -111,7 +114,14 @@ exports.run = async ({window,libraryRoot,errors,currentState,liveSync}) => {
   }
   const final = await evaluate("({cards:document.querySelectorAll('article.card').length,message:document.querySelector('#desktop-message').textContent,ready:document.documentElement.dataset.desktopReady})");
   assert.equal(final.cards,currentState().total);
-  await until(()=>evaluate("[...document.querySelectorAll('img.thumb')].filter(i=>{const r=i.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0}).every(i=>i.complete&&i.naturalWidth>0)"),'首屏图片加载');
+  await until(()=>evaluate(`(()=>{
+    const grid=document.querySelector('#grid'), bounds=grid.getBoundingClientRect();
+    const visible=[...grid.querySelectorAll('img.thumb')].filter(image=>{
+      const r=image.getBoundingClientRect();
+      return r.width>0&&r.top<bounds.bottom&&r.bottom>bounds.top;
+    });
+    return visible.length>0&&getComputedStyle(grid).opacity==='1'&&visible.every(image=>image.complete&&image.naturalWidth>0);
+  })()`),'首屏图片加载');
   await until(()=>evaluate("document.querySelector('.desktop-brand img').complete && document.querySelector('.desktop-brand img').naturalWidth>0"),'应用图标');
   await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))');
   const verification=path.join(libraryRoot,'verification'); fs.mkdirSync(verification,{recursive:true});
