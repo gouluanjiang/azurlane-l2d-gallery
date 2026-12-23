@@ -37,7 +37,13 @@
   const resource=relative=>'l2d://gallery/'+relative.split('/').map(encodeURIComponent).join('/');
   // Small card pictures are made by the app on first use (desktop/thumbs.cjs).
   const thumb=row=>resource('thumbs/'+row.artworkPath);
-  function showError(error) { $('state-message').textContent=error.message||String(error);document.body.dataset.phase='error'; }
+  // Audio and progress events can repeat without changing the live region.
+  function setMessage(text, detail=text) {
+    const message=$('state-message');
+    if(message.textContent!==text)message.textContent=text;
+    if((message.getAttribute('title')??message.dataset.tip)!==detail)message.title=detail;
+  }
+  function showError(error) { setMessage(error.message||String(error));document.body.dataset.phase='error'; }
 
   // The site's own left column (actions / parameters / parts) inside the model view.
   let actionsCollapsed=read('l2d-actions-collapsed')==='1';
@@ -134,8 +140,9 @@
     // A whole-site outage or a missing network is not this program failing: say so plainly.
     // Anything else is this one model failing while the site itself answers.
     const failure=failed?(FAILURES[state.reason]||{title:'这款模型暂时没能打开',detail:state.message}):null;
-    $('state-message').textContent=state.phase==='ready'?'可以开始试玩':failure?failure.title:state.message;$('state-message').title=state.message||'';
-    $('elapsed').textContent=state.phase==='ready'?`${(state.readyMs/1000).toFixed(1)} 秒`:!failed&&state.elapsedMs?`已等待 ${Math.floor(state.elapsedMs/1000)} 秒`:'';
+    setMessage(state.phase==='ready'?'可以开始试玩':failure?failure.title:state.message||'',state.message||'');
+    const elapsed=state.phase==='ready'?`${(state.readyMs/1000).toFixed(1)} 秒`:!failed&&state.elapsedMs?`已等待 ${Math.floor(state.elapsedMs/1000)} 秒`:'';
+    if($('elapsed').textContent!==elapsed)$('elapsed').textContent=elapsed;
     $('placeholder').hidden=state.phase==='ready';
     $('spinner').hidden=failed;$('failure-actions').hidden=!failed;$('failure-icon').hidden=!failed;
     const percent=/(\d{1,3})\s*%/.exec(state.message||'');
@@ -171,10 +178,14 @@
   }
   function refreshFavorites(ids){
     if(!favorites||!Array.isArray(ids))return;
+    $('favorite-warning').textContent='';
     favorites=new Set(ids);renderFavorite();
     if(picker.open)renderPicker();
   }
-  const saveFavorite=GalleryView.favoriteWriter((id,on)=>api.setFavorite(id,on),refreshFavorites,showError);
+  // A disk error leaves the model running and the last saved star intact.
+  const saveFavorite=GalleryView.favoriteWriter((id,on)=>api.setFavorite(id,on),refreshFavorites,()=>{
+    $('favorite-warning').textContent='收藏未保存，请重试';
+  });
   $('favorite').addEventListener('click',()=>{
     if(favorites&&current)saveFavorite(current.id,!favorites.has(current.id));
   });

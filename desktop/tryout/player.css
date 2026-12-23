@@ -35,7 +35,10 @@ body:has(dialog[open]) .topbar{-webkit-app-region:no-drag}
 .form-switch{display:flex;flex:none;gap:2px;padding:3px;border-radius:999px;background:var(--glass)}
 .form-switch button{height:28px;padding:0 13px;border-radius:999px;color:var(--muted);font-size:12.5px;transition:background .2s,color .2s}
 .form-switch button[aria-pressed=true]{background:#f1f5fb;color:#0b1220;font-weight:600}
-.load-state{display:flex;align-items:center;gap:8px;flex:1 0 auto;min-width:130px;margin-left:6px;color:var(--muted);font-size:13px;white-space:nowrap}
+.load-state{display:flex;align-items:center;gap:8px;flex:1 1 240px;min-width:215px;margin-left:6px;color:var(--muted);font-size:13px;white-space:nowrap}
+.state-copy{min-width:0}
+.state-copy>*{display:block;overflow:hidden;text-overflow:ellipsis}
+#favorite-warning{font-size:12px;color:var(--red)}
 .load-state strong{font-weight:400}
 .load-state i{width:7px;height:7px;flex:none;border-radius:50%;background:var(--gold);animation:pulse 1s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.3}}
