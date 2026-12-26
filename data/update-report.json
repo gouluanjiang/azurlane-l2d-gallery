@@ -1,7 +1,7 @@
 {
   "status": "success",
-  "checkedAt": "2026-12-23T08:45:24.379Z",
-  "since": "2026-11-08",
+  "checkedAt": "2026-12-26T08:37:46.922Z",
+  "since": "2026-11-11",
   "sources": [
     {
       "name": "碧蓝航线官网公告列表",
@@ -27,9 +27,17 @@
       "name": "模块:ClothList/json",
       "url": "https://wiki.biligame.com/blhx/%E6%A8%A1%E5%9D%97%3AClothList%2Fjson",
       "apiUrl": "https://wiki.biligame.com/blhx/api.php?format=json&formatversion=2&action=query&prop=revisions&rvprop=ids%7Ctimestamp%7Ccontent&rvslots=main&redirects=1&titles=%E6%A8%A1%E5%9D%97%3AClothList%2Fjson",
-      "revisionId": 428865,
-      "revisionTimestamp": "2026-12-20T05:43:19Z",
-      "bodySha256": "362100df433cff7d6d265c6959bcdbdd262921a8b841f7d1e1ce296f9177d1c5"
+      "revisionId": 429532,
+      "revisionTimestamp": "2026-12-26T03:25:29Z",
+      "bodySha256": "db93dde10d097975d919207988e0624984393f95962cbd3cc8be1eb131f9dd1d"
+    },
+    {
+      "name": "马克斯·殷麦曼",
+      "url": "https://wiki.biligame.com/blhx/%E9%A9%AC%E5%85%8B%E6%96%AF%C2%B7%E6%AE%B7%E9%BA%A6%E6%9B%BC",
+      "apiUrl": "https://wiki.biligame.com/blhx/api.php?format=json&formatversion=2&action=query&prop=revisions&rvprop=ids%7Ctimestamp%7Ccontent&rvslots=main&redirects=1&titles=%E9%A9%AC%E5%85%8B%E6%96%AF%C2%B7%E6%AE%B7%E9%BA%A6%E6%9B%BC",
+      "revisionId": 429494,
+      "revisionTimestamp": "2026-12-25T13:26:16Z",
+      "bodySha256": "7e30e1cbed94e44e043fee9406f2ae8ea3d6eb06e2c03ad75348cd9a0863b892"
     }
   ],
   "announcements": [
@@ -318,10 +326,133 @@
           "evidence": "埃格妮丝-「私密闲暇时」【Live2D】"
         }
       ],
+      "acceptedIds": [],
+      "reviewCount": 0
+    },
+    {
+      "id": 18756,
+      "title": "2026维护公告（2026年12月24日10:00）",
+      "date": "2026-12-24",
+      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18756",
+      "apiUrl": "https://api.biligame.com/news/18756",
+      "bodySha256": "faeda6d8e000cc169523ecc399ad6d9d871a6e270503311756436ef22496dc6b",
+      "bodyCharacters": 5124,
+      "newSkins": [
+        {
+          "announcedCharacter": "阿尔萨斯",
+          "name": "受缚的幻梦",
+          "type": "双形态",
+          "releaseDate": "2026-12-24",
+          "kind": "new",
+          "announcementDate": "2026-12-24",
+          "announcementId": 18756,
+          "announcementTitle": "2026维护公告（2026年12月24日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18756",
+          "evidence": "阿尔萨斯-「受缚的幻梦」【双形态换装】"
+        },
+        {
+          "announcedCharacter": "玛克西米莉安·伊梅拉",
+          "name": "宝藏与守护之龙",
+          "type": "L2D+",
+          "releaseDate": "2026-12-24",
+          "kind": "new",
+          "announcementDate": "2026-12-24",
+          "announcementId": 18756,
+          "announcementTitle": "2026维护公告（2026年12月24日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18756",
+          "evidence": "玛克西米莉安·伊梅拉-「宝藏与守护之龙」【Live2D+】"
+        },
+        {
+          "announcedCharacter": "瓦尔帕莱索",
+          "name": "独享偏爱",
+          "type": "L2D+",
+          "releaseDate": "2026-12-24",
+          "kind": "new",
+          "announcementDate": "2026-12-24",
+          "announcementId": 18756,
+          "announcementTitle": "2026维护公告（2026年12月24日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18756",
+          "evidence": "瓦尔帕莱索-「独享偏爱」【Live2D+】"
+        }
+      ],
+      "returningSkins": [
+        {
+          "announcedCharacter": "梅克琳达",
+          "name": "作茧自缚",
+          "type": "L2D+",
+          "releaseDate": "2026-12-24",
+          "kind": "returning",
+          "announcementDate": "2026-12-24",
+          "announcementId": 18756,
+          "announcementTitle": "2026维护公告（2026年12月24日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18756",
+          "evidence": "梅克琳达-「作茧自缚」【Live2D+】"
+        },
+        {
+          "announcedCharacter": "金狮",
+          "name": "朦胧的宠溺时刻",
+          "type": "L2D+",
+          "releaseDate": "2026-12-24",
+          "kind": "returning",
+          "announcementDate": "2026-12-24",
+          "announcementId": 18756,
+          "announcementTitle": "2026维护公告（2026年12月24日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18756",
+          "evidence": "金狮-「朦胧的宠溺时刻」【Live2D+】"
+        },
+        {
+          "announcedCharacter": "萨沃伊亲王",
+          "name": "微醺与试探的距离",
+          "type": "L2D+",
+          "releaseDate": "2026-12-24",
+          "kind": "returning",
+          "announcementDate": "2026-12-24",
+          "announcementId": 18756,
+          "announcementTitle": "2026维护公告（2026年12月24日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18756",
+          "evidence": "萨沃伊亲王-「微醺与试探的距离」【Live2D+】"
+        },
+        {
+          "announcedCharacter": "鵗",
+          "name": "幻梦奇术",
+          "type": "L2D",
+          "releaseDate": "2026-12-24",
+          "kind": "returning",
+          "announcementDate": "2026-12-24",
+          "announcementId": 18756,
+          "announcementTitle": "2026维护公告（2026年12月24日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18756",
+          "evidence": "鵗-「幻梦奇术」【Live2D】"
+        },
+        {
+          "announcedCharacter": "那不勒斯",
+          "name": "Dreamy Night",
+          "type": "L2D",
+          "releaseDate": "2026-12-24",
+          "kind": "returning",
+          "announcementDate": "2026-12-24",
+          "announcementId": 18756,
+          "announcementTitle": "2026维护公告（2026年12月24日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18756",
+          "evidence": "那不勒斯-「Dreamy Night」【Live2D】"
+        },
+        {
+          "announcedCharacter": "纳希莫夫海军上将",
+          "name": "聚光灯下的初体验",
+          "type": "L2D",
+          "releaseDate": "2026-12-24",
+          "kind": "returning",
+          "announcementDate": "2026-12-24",
+          "announcementId": 18756,
+          "announcementTitle": "2026维护公告（2026年12月24日10:00）",
+          "announcementUrl": "https://game.bilibili.com/blhx/news/#news_detail_id=18756",
+          "evidence": "纳希莫夫海军上将-「聚光灯下的初体验」【Live2D】"
+        }
+      ],
       "acceptedIds": [
-        "azl-1533b228ee4fc976",
-        "azl-e253fe6b0cfea7e6",
-        "azl-b1697f0aa62ebe1d"
+        "azl-839e8bc8846e25fb",
+        "azl-911bb96c342eccf0",
+        "azl-537ce66c2d897a62"
       ],
       "reviewCount": 0
     }
@@ -329,5 +460,5 @@
   "warnings": [],
   "newCount": 3,
   "reviewCount": 0,
-  "latestAnnouncement": "2026-12-16"
+  "latestAnnouncement": "2026-12-24"
 }
