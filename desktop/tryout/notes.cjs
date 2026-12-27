@@ -24,6 +24,9 @@ class NotesStore {
   constructor(folder, allowedIds) {
     this.folder = folder;
     this.file = path.join(folder, 'play-notes.v1.json');
+    this.setAllowed(allowedIds);
+  }
+  setAllowed(allowedIds) {
     this.allowed = new Set(allowedIds);
   }
   read() {

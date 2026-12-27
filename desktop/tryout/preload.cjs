@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('l2dTryout', {
   close: () => ipcRenderer.invoke('tryout:close'),
   setFavorite: (id, on) => ipcRenderer.invoke('tryout:favorite-set', id, on),
   onFavorites: callback => listen('tryout:favorites', callback),
+  onCatalog: callback => listen('tryout:catalog', callback),
   onShown: callback => listen('tryout:shown', callback),
   onState: callback => listen('tryout:state', callback),
   onSelect: callback => listen('tryout:select-request', callback),

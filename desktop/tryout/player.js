@@ -244,17 +244,29 @@
   });
   api.onFavorites(refreshFavorites);
   renderState({phase:'connecting',message:'正在准备试玩台…',elapsedMs:0});
-  api.init().then(async data=>{
+  function updateCatalog(data){
+    for(const list of [choices,recentChoices]){ list.update([]); list.nodes.clear(); }
+    byId.clear();
     // Newest first: the order of the picker and of the previous / next buttons.
     samples=[...data.samples].sort(newest);
     availability=[...data.availability].sort((a,b)=>Number(b.status==='playable')-Number(a.status==='playable')||newest(a,b));
     for(const row of availability) byId.set(row.id,row);
     matchesSearch=GalleryView.searchIndex(availability);
-    favorites=Array.isArray(data.favorites)?new Set(data.favorites):null;
+    if(current)current=samples.find(s=>s.id===current.id);
+    const yearSelect=$('skin-year'), selectedYear=yearSelect.value;
+    yearSelect.replaceChildren(yearSelect.options[0]);
     const years=[...new Set(availability.map(s=>s.releaseDate.slice(0,4)))].sort().reverse();
     for(const year of years){const option=document.createElement('option');option.value=year;option.textContent=year;$('skin-year').append(option);}
+    if(years.includes(selectedYear))yearSelect.value=selectedYear;
     const waiting=availability.length-samples.length;
     $('mapping-summary').textContent=`共 ${samples.length} 款可试玩${waiting?`，${waiting} 款暂不能试玩`:''}`;
+    if(current)renderNeighbours();
+    if(picker.open)renderPicker();
+  }
+  api.onCatalog(updateCatalog);
+  api.init().then(async data=>{
+    favorites=Array.isArray(data.favorites)?new Set(data.favorites):null;
+    if(!availability.length)updateCatalog(data);
     renderActionsToggle();renderSharpen();await api.panel(actionsCollapsed);await api.sharpen(sharpen);
     enter();
     const initial=queuedSkin||data.selectedId;

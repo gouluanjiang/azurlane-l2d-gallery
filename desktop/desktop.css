@@ -1,6 +1,11 @@
 /* Desktop-only parts of the gallery page; colors and shapes come from the variables in index.html. */
 .desktop-release{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 13px;border:1px solid #f3c56b66;border-radius:999px;color:var(--gold);font-size:12.5px;text-decoration:none;white-space:nowrap;animation:desktop-glow 2.4s ease-in-out infinite}
 .desktop-release:hover{background:#f3c56b1a}
+.desktop-release{background:transparent;cursor:pointer}
+.program-history{color:var(--gold);text-underline-offset:3px}
+#desktop-program-line{overflow-wrap:anywhere}
+#desktop-program:not(:disabled){color:var(--gold);border-color:#f3c56b66}
+#desktop-program:not(:disabled):hover{background:#f3c56b16}
 @keyframes desktop-glow{50%{box-shadow:0 0 0 5px #f3c56b1a}}
 .desktop-resume{color:var(--gold);max-width:230px}.desktop-resume span{overflow:hidden;text-overflow:ellipsis}
 

@@ -26,6 +26,7 @@ const destination = path.join(root,'.desktop');
 fs.mkdirSync(destination,{recursive:true});
 fs.rmSync(path.join(destination,'resources','app'),{recursive:true,force:true});
 fs.cpSync(output[0],destination,{recursive:true});
+fs.copyFileSync(path.join(buildRoot,'ProgramUpdate.exe'),path.join(destination,'resources','ProgramUpdate.exe'));
 const scopeDir=path.join(root,'verification',release.scope);fs.mkdirSync(scopeDir,{recursive:true});
 fs.writeFileSync(path.join(root,'verification/desktop-build.json'),JSON.stringify({builtAt:new Date().toISOString(),electronVersion,entry:path.join(root,'碧蓝航线图鉴.exe'),runtime:destination,libraryRoot:root,sharedOriginalAssets:true,requiresExternalNode:false,requiresGitHubCLI:false},null,2)+'\n');
 // Files the tryout self-test must leave untouched: the catalog and the user's saved notes.

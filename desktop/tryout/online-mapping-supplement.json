@@ -2687,6 +2687,174 @@
           "isLive2dPlus": false
         }
       ]
+    },
+    {
+      "id": "azl-91f868b84e0e7f0a",
+      "character": "莫洛托夫",
+      "name": "水上微醺",
+      "type": "L2D+",
+      "status": "matched",
+      "reason": "2026-12-27 经 l2d.su 站内搜索、同舰换装标题和模型编号核对，已实测加载",
+      "verifiedAt": "2026-12-27",
+      "candidates": [
+        {
+          "character": "莫洛托夫",
+          "name": "水上微醺",
+          "onlineId": "702131",
+          "dynamicType": "live2d",
+          "isLive2d": true,
+          "isLive2dPlus": true
+        }
+      ]
+    },
+    {
+      "id": "azl-32caea7c03ac867f",
+      "character": "那不勒斯",
+      "name": "误入纯白迷途",
+      "type": "L2D",
+      "status": "matched",
+      "reason": "2026-12-27 经 l2d.su 站内搜索、同舰换装标题和模型编号核对，已实测加载。图鉴为 L2D，网站标为 Live2D+",
+      "verifiedAt": "2026-12-27",
+      "candidates": [
+        {
+          "character": "那不勒斯",
+          "name": "误入纯白迷途",
+          "onlineId": "699022",
+          "dynamicType": "live2d",
+          "isLive2d": true,
+          "isLive2dPlus": true
+        }
+      ]
+    },
+    {
+      "id": "azl-1533b228ee4fc976",
+      "character": "空想",
+      "name": "怦然心动！",
+      "type": "双形态",
+      "status": "matched",
+      "reason": "2026-12-27 经 l2d.su 站内搜索、同舰换装标题和模型编号核对，已实测加载 Live2D 与 Spine 两种形态",
+      "verifiedAt": "2026-12-27",
+      "candidates": [
+        {
+          "character": "空想",
+          "name": "怦然心动！",
+          "onlineId": "801101",
+          "dynamicType": "live2d",
+          "isLive2d": true,
+          "isLive2dPlus": false
+        },
+        {
+          "character": "空想",
+          "name": "怦然心动！",
+          "onlineId": "801102",
+          "dynamicType": "spine",
+          "isLive2d": false,
+          "isLive2dPlus": false
+        }
+      ]
+    },
+    {
+      "id": "azl-e253fe6b0cfea7e6",
+      "character": "诺曼底",
+      "name": "今夜，由谁征服？",
+      "type": "L2D+",
+      "status": "matched",
+      "reason": "2026-12-27 经 l2d.su 站内搜索、同舰换装标题和模型编号核对，已实测加载",
+      "verifiedAt": "2026-12-27",
+      "candidates": [
+        {
+          "character": "诺曼底",
+          "name": "今夜，由谁征服？",
+          "onlineId": "805041",
+          "dynamicType": "live2d",
+          "isLive2d": true,
+          "isLive2dPlus": true
+        }
+      ]
+    },
+    {
+      "id": "azl-b1697f0aa62ebe1d",
+      "character": "阿尔比恩",
+      "name": "生涩的游戏时光",
+      "type": "L2D+",
+      "status": "matched",
+      "reason": "2026-12-27 经 l2d.su 站内搜索、同舰换装标题和模型编号核对，已实测加载",
+      "verifiedAt": "2026-12-27",
+      "candidates": [
+        {
+          "character": "阿尔比恩",
+          "name": "生涩的游戏时光",
+          "onlineId": "206074",
+          "dynamicType": "live2d",
+          "isLive2d": true,
+          "isLive2dPlus": true
+        }
+      ]
+    },
+    {
+      "id": "azl-839e8bc8846e25fb",
+      "character": "阿尔萨斯",
+      "name": "受缚的幻梦",
+      "type": "双形态",
+      "status": "matched",
+      "reason": "2026-12-27 经 l2d.su 站内搜索、同舰换装标题和模型编号核对，已实测加载 Live2D 与 Spine 两种形态",
+      "verifiedAt": "2026-12-27",
+      "candidates": [
+        {
+          "character": "阿尔萨斯",
+          "name": "受缚的幻梦",
+          "onlineId": "805033",
+          "dynamicType": "live2d",
+          "isLive2d": true,
+          "isLive2dPlus": false
+        },
+        {
+          "character": "阿尔萨斯",
+          "name": "受缚的幻梦",
+          "onlineId": "805034",
+          "dynamicType": "spine",
+          "isLive2d": false,
+          "isLive2dPlus": false
+        }
+      ]
+    },
+    {
+      "id": "azl-911bb96c342eccf0",
+      "character": "马克斯·殷麦曼",
+      "name": "宝藏与守护之龙",
+      "type": "L2D+",
+      "status": "matched",
+      "reason": "2026-12-27 经 l2d.su 站内搜索、同舰换装标题和模型编号核对，已实测加载",
+      "verifiedAt": "2026-12-27",
+      "candidates": [
+        {
+          "character": "马克斯·殷麦曼",
+          "name": "宝藏与守护之龙",
+          "onlineId": "499111",
+          "dynamicType": "live2d",
+          "isLive2d": true,
+          "isLive2dPlus": true
+        }
+      ]
+    },
+    {
+      "id": "azl-537ce66c2d897a62",
+      "character": "瓦尔帕莱索",
+      "name": "独享偏爱",
+      "type": "L2D+",
+      "status": "matched",
+      "reason": "2026-12-27 经 l2d.su 站内搜索、同舰换装标题和模型编号核对，已实测加载",
+      "verifiedAt": "2026-12-27",
+      "candidates": [
+        {
+          "character": "瓦尔帕莱索",
+          "name": "独享偏爱",
+          "onlineId": "1299011",
+          "dynamicType": "live2d",
+          "isLive2d": true,
+          "isLive2dPlus": true
+        }
+      ]
     }
   ]
 }

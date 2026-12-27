@@ -176,17 +176,30 @@ export async function syncCatalog({ rootDir, nextCatalog, fetchImpl = fetch, sou
     const repairs = entries.filter(e => referenced.has(`${e.file}\0${e.hash}\0${e.bytes}`) && !fs.existsSync(safePath(rootDir, e.file)))
       .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'artwork' ? -1 : 1) || String(b.date).localeCompare(String(a.date)));
     const repairFailures = [];
+    let repaired = 0, failuresInARow = 0;
     for (const [index, entry] of repairs.entries()) {
       progress(`补齐本地原图 ${index + 1}/${repairs.length}：${entry.file}`);
       try {
         if (!entry.source) throw new Error('缺少本地图像且没有下载来源');
         const downloaded = await fetchImage(entry.source, { fetchImpl }); verifyBytes(entry, downloaded.bytes);
         atomicWrite(safePath(rootDir, entry.file), downloaded.bytes); rememberVerified(verified, entry, safePath(rootDir, entry.file));
-      } catch (error) { repairFailures.push(`${entry.file}：${error.message}`); progress(`未能补齐 ${entry.file}：${error.message}`); }
+        repaired++;
+        failuresInARow = 0;
+      } catch (error) {
+        repairFailures.push(`${entry.file}：${error.message}`);
+        progress(`未能补齐 ${entry.file}：${error.message}`);
+        // Each download already retries twice. Stop a sustained outage from
+        // tying up the update lock for hundreds of requests on first launch.
+        if (++failuresInARow >= 3 && index + 1 < repairs.length) {
+          progress('连续 3 张补图失败，已暂停下载。请检查网络或可用空间后重试。');
+          break;
+        }
+      }
     }
-    if (repairFailures.length) saveVerified(rootDir, verified);
-    if (repairFailures.length) throw Object.assign(new Error(`${repairFailures.length} 张本地图像未能补齐，已下载的 ${repairs.length - repairFailures.length} 张已保留，下次同步会继续。首个原因：${repairFailures[0]}`), { repaired: repairs.length - repairFailures.length });
-    const repaired = repairs.length;
+    if (repairFailures.length) {
+      saveVerified(rootDir, verified);
+      throw Object.assign(new Error(`${repairs.length - repaired} 张本地图像未能补齐，已下载的 ${repaired} 张已保留，下次同步会继续。首个原因：${repairFailures[0]}`), { repaired });
+    }
     for (const entry of entries) {
       const destination = safePath(rootDir, entry.file);
       if (fs.existsSync(destination)) {

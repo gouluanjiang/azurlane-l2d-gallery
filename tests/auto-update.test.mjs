@@ -129,7 +129,7 @@ test('broken preferences neither re-enable automatic network requests nor get ov
   writeSettings({lastAutoSync:'2026-12-03T00:00:00.000Z'});
   assert.equal(readSettings().autoSync,false);
   const file = path.join(root,'.desktop-data/auto-update.json');
-  for (const raw of ['{','null','[]','{"autoSync":"false"}']) {
+  for (const raw of ['{','null','[]','{}','{"autoSync":false}','{"autoTryout":false}','{"autoSync":"false"}']) {
     fs.writeFileSync(file,raw);
     const loaded = readSettings();
     assert.equal(loaded.autoSync,false);
@@ -138,4 +138,44 @@ test('broken preferences neither re-enable automatic network requests nor get ov
     assert.throws(()=>writeSettings({autoSync:true}));
     assert.equal(fs.readFileSync(file,'utf8'),raw);
   }
+});
+test('malformed, stale or conflicting local models stay retryable without blocking startup',()=>{
+  const store={records:[],attempts:{}};
+  auto.applyResult(store,synced,{ships:['测试舰'],candidates:[found('9999901')]});
+  const row=store.records[0], original=batch.batchFrom(catalog,batch.fullRelease).samples[0];
+  for(const extraRecords of [[null],[{...row,name:'旧名字'}],[{...row,candidates:[]}],[{...row,candidates:[null]}],
+    [{...row,candidates:[{...row.candidates[0],onlineId:original.onlineId}]}],[row,structuredClone(row)]]){
+    const data=batch.batchFrom(withSynced,batch.fullRelease,{extraRecords});
+    assert.equal(data.availability.at(-1).status,'review');
+    assert.ok(auto.pendingSkins(withSynced,data.availability,{records:extraRecords,attempts:{}}).some(r=>r.id===synced.id));
+  }
+  const record=auto.applyResult(store,synced,{ships:['测试舰'],candidates:[found(original.onlineId)]});
+  assert.equal(record.status,'review');
+});
+
+test('a live tryout gets the new catalog and note permissions without restarting', async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'gallery-live-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const handlers=new Map(), Module=require('node:module'), load=Module._load;
+  Module._load=function(name,...args){
+    return name==='electron'?{ipcMain:{handle:(k,fn)=>handlers.set(k,fn)}}:load.call(this,name,...args);
+  };
+  t.after(()=>{Module._load=load});
+  const {TryoutManager,pageUrl}=require('../desktop/tryout/manager.cjs');
+  const manager=new TryoutManager({parent:{on(){}},libraryRoot:root,batch:5,catalog:withSynced});
+  const messages=[];
+  const sender={mainFrame:{url:pageUrl},isDestroyed:()=>false,send:(...args)=>messages.push(args)};
+  manager.shell={webContents:sender};
+  manager.model={open:async()=>{},state:{}};
+  const store=auto.loadStore(root);
+  auto.applyResult(store,synced,{ships:['测试舰'],candidates:[found('9999901')]});
+  auto.saveStore(root,store);
+  manager.refreshCatalog(withSynced);
+  const snapshot=messages.find(([channel])=>channel==='tryout:catalog')?.[1];
+  assert.ok(snapshot?.samples.some(s=>s.id===synced.id));
+  const event={sender,senderFrame:sender.mainFrame};
+  const result=await handlers.get('tryout:select')(event,synced.id);
+  assert.equal(result.notes.revision,0);
+  assert.equal(handlers.get('tryout:init')(event).selectedId,synced.id);
+  assert.throws(()=>manager.notes.get('other'));
 });
