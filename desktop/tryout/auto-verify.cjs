@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { lookupScript, recordFrom } = require('./site-lookup.cjs');
 const { alternateModelUrl } = require('./samples.cjs');
+const { validLocalRecords, modelInUse } = require('./batch.cjs');
 
 const STORE = '.desktop-data/tryout-auto-verify.json';
 const MODEL_PAGE = 'https://l2d.su/azurlane/skins/818011/';
@@ -44,7 +45,7 @@ function saveStore(libraryRoot, store) {
 
 // Skins still in review, never verified here, and not tried within retryDays.
 function pendingSkins(catalog, availability, store, { now = Date.now(), retryDays = 3, limit = 20 } = {}) {
-  const verified = new Set(store.records.map(r => r.id));
+  const verified = new Set(validLocalRecords(catalog, store.records).map(r => r.id));
   const reviewIds = new Set(availability.filter(row => row.status === 'review').map(row => row.id));
   return catalog.skins
     .filter(skin => reviewIds.has(skin.id) && !verified.has(skin.id))
@@ -61,22 +62,28 @@ function pendingSkins(catalog, availability, store, { now = Date.now(), retryDay
 // Records a lookup outcome; only exact matches become records.
 function applyResult(store, skin, result, at = new Date().toISOString()) {
   const record = recordFrom(skin, result, at.slice(0, 10));
+  if (record.status === 'matched' && record.candidates.some(c => modelInUse(c.onlineId, skin.id, store.records))) {
+    record.status = 'review';
+    record.reason = '在线编号已对应其他皮肤，需重新核对';
+  }
   store.attempts[skin.id] = { at, status: record.status, reason: record.reason };
   if (record.status === 'matched')
     store.records = [
-      ...store.records.filter(r => r.id !== skin.id),
+      ...store.records.filter(r => r?.id !== skin.id),
       { ...record, verifiedAt: at, method: 'site-lookup' }
     ];
   return record;
 }
 
 class AutoVerifier {
-  constructor({ libraryRoot, partition = 'persist:l2d-auto-verify' }) {
+  constructor({ libraryRoot, parent, partition = 'persist:l2d-auto-verify' }) {
     this.libraryRoot = libraryRoot;
+    this.parent = parent;
     this.partition = partition;
   }
   async verify(skins, { progress = () => {} } = {}) {
     if (!skins.length) return { checked: 0, opened: [], unresolved: [] };
+    if (this.parent?.isDestroyed()) throw new Error('图鉴已关闭');
     const { BrowserWindow } = require('electron');
     const win = new BrowserWindow({
       show: false,
@@ -96,7 +103,33 @@ class AutoVerifier {
     wc.on('will-navigate', (event, url) => {
       if (!url.startsWith('https://l2d.su/')) event.preventDefault();
     });
-    wc.session.on('will-download', event => event.preventDefault());
+    const deny = event => event.preventDefault();
+    const session = wc.session;
+    session.on('will-download', deny);
+    session.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
+    const stop = () => {
+      if (!win.isDestroyed()) win.destroy();
+    };
+    this.parent?.once('closed', stop);
+    const active = () => {
+      if (win.isDestroyed()) throw new Error('图鉴已关闭');
+    };
+    async function bounded(action, ms) {
+      let timer, cancel;
+      try {
+        return await Promise.race([
+          action,
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error('查找超时')), ms);
+            cancel = () => reject(new Error('已关闭'));
+            win.once('closed', cancel);
+          })
+        ]);
+      } finally {
+        clearTimeout(timer);
+        win.off('closed', cancel);
+      }
+    }
     const store = loadStore(this.libraryRoot),
       opened = [],
       unresolved = [];
@@ -109,22 +142,33 @@ class AutoVerifier {
     });
     const open = async () => {
       for (const [attempt, url] of [MODEL_PAGE, alternateModelUrl(MODEL_PAGE, { onlineId: '818011' })].entries()) {
-        if (attempt) await wc.session.clearCache().catch(() => {});
+        active();
+        if (attempt) await session.clearCache().catch(() => {});
         staleScripts = false;
-        await wc.loadURL(url).catch(() => {});
+        try {
+          await bounded(wc.loadURL(url), 30000);
+        } catch {
+          active();
+          wc.stop();
+          continue;
+        }
         for (let i = 0; i < 40 && !staleScripts; i++) {
           await new Promise(r => setTimeout(r, 700));
-          if (await wc.executeJavaScript("!!document.querySelector('.model-settings-inline')").catch(() => false))
+          active();
+          if (
+            await bounded(
+              wc.executeJavaScript(
+                "!!document.querySelector('.model-settings-inline') && document.title.includes('「')"
+              ),
+              5000
+            ).catch(() => false)
+          )
             return;
         }
       }
       throw new Error('l2d.su 页面未就绪');
     };
-    const run = query =>
-      Promise.race([
-        wc.executeJavaScript(lookupScript(query)),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 90000))
-      ]);
+    const run = query => bounded(wc.executeJavaScript(lookupScript(query)), 90000);
     try {
       await open();
       for (const [index, skin] of skins.entries()) {
@@ -132,7 +176,7 @@ class AutoVerifier {
         let result;
         try {
           result = await run(skin);
-          if (!result.error && !result.ships.length) {
+          if (result.error || !result.ships.length) {
             await open();
             result = await run(skin);
           }
@@ -144,6 +188,7 @@ class AutoVerifier {
             /* next skin retries */
           }
         }
+        active();
         const record = applyResult(store, skin, result);
         (record.status === 'matched' ? opened : unresolved).push({
           id: skin.id,
@@ -154,7 +199,9 @@ class AutoVerifier {
         saveStore(this.libraryRoot, store);
       }
     } finally {
-      if (!win.isDestroyed()) win.destroy();
+      this.parent?.off('closed', stop);
+      session.off('will-download', deny);
+      stop();
     }
     return { checked: skins.length, opened, unresolved };
   }

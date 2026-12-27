@@ -103,7 +103,7 @@
   };
   api.onTryout?.(showTryout);
   api.tryoutState?.().then(showTryout).catch(() => {});
-  api.tryoutCatalog().then(({samples, rows}) => {
+  const refreshModels = () => api.tryoutCatalog().then(({samples, rows}) => {
     if (!samples.length) return;
     page.enableTryout({
       playable: new Map(samples.map(sample => [sample.id, sample])),
@@ -111,6 +111,9 @@
       open: openTryout
     });
   }).catch(() => {});
+
+  api.onModelsChanged?.(refreshModels);
+  refreshModels();
 
   if (api.settings) {
     const showSettings = value => {
@@ -149,7 +152,7 @@
     const wasRunning = running;
     running = job.phase === 'running';
     actions.dataset.phase = job.phase;
-    const download = running ? downloadProgress(job.lines) : null;
+    const download = running && job.operation !== 'tryout' ? downloadProgress(job.lines) : null;
     message.textContent = download ? `正在下载图片 ${download.done}${download.total ? ` / ${download.total}` : ''}` : job.message;
     const ratio = download?.total ? download.done / download.total : 0;
     progress.hidden = !download?.total; progress.firstElementChild.style.transform = `scaleX(${ratio})`;
@@ -168,7 +171,7 @@
     if (!statusChip.hidden && job.phase === 'success') hideTimer = setTimeout(() => { statusChip.hidden = true; }, 8000);
     // Show images as they arrive instead of waiting for the whole download.
     if (download && !retryTimer) retryTimer = setInterval(retryImages, 4000);
-    if (!running && retryTimer) { clearInterval(retryTimer); retryTimer = null; }
+    if (!download && retryTimer) { clearInterval(retryTimer); retryTimer = null; }
     if (wasRunning && !running) retryImages();
   }
   async function start(operation) {

@@ -155,3 +155,16 @@ test('repeat sync skips re-reading images already verified, but a changed image 
   await assert.rejects(syncCatalog({rootDir:x.rootDir,nextCatalog:x.next,fetchImpl:fetchOk}),/校验/);
   assert.ok(reads>0);
 });
+test('a prolonged repair outage releases the lock and counts only verified downloads',async t=>{
+  const x=setup(t), fresh={...x.current,skins:Array.from({length:12},(_,i)=>skin('皮肤'+i))};
+  fs.writeFileSync(path.join(x.rootDir,'data/catalog.json'),JSON.stringify(fresh,null,2)+'\n');
+  fs.writeFileSync(path.join(x.rootDir,'data/skins-data.js'),serializeCatalog(fresh));
+  const wrong=Buffer.from(image);wrong[wrong.length-1]^=1;
+  let calls=0;
+  const error=await syncCatalog({rootDir:x.rootDir,nextCatalog:fresh,
+    fetchImpl:()=>[1,4].includes(++calls)?fetchOk():new Response(wrong)}).catch(e=>e);
+  assert.equal(calls,7);
+  assert.equal(error.repaired,2);
+  assert.match(error.message,/10 张本地图像未能补齐/);
+  assert.equal((await syncCatalog({rootDir:x.rootDir,nextCatalog:fresh,fetchImpl:fetchOk})).repaired,10);
+});

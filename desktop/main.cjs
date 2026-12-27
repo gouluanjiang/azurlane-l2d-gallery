@@ -249,7 +249,9 @@ async function autoUpdate() {
       added = result.added;
     }
   }
-  if (settings.autoTryout && tryout && !worker && (!sync || readSettings().autoTryout)) {
+  // New artwork is usable immediately. Model lookups can take minutes on a slow site.
+  if ((added || repaired) && !window.isDestroyed()) window.webContents.reload();
+  if (!window.isDestroyed() && settings.autoTryout && tryout && !worker && (!sync || readSettings().autoTryout)) {
     const auto = require('./tryout/auto-verify.cjs');
     const catalog = readJson('data/catalog.json');
     tryout.refreshCatalog(catalog);
@@ -258,26 +260,24 @@ async function autoUpdate() {
       opened = await checkModels({
         sync,
         pending,
-        verify: (skins, options) => new auto.AutoVerifier({ libraryRoot }).verify(skins, options),
+        verify: (skins, options) => new auto.AutoVerifier({ libraryRoot, parent: window }).verify(skins, options),
         publish: status => {
           job = status;
           notify();
         }
       });
+      if (window.isDestroyed()) return;
       writeSettings({ lastAutoTryout: new Date().toISOString() });
       tryout.refreshCatalog(catalog);
     }
   }
-  if ((added || repaired || opened) && window && !window.isDestroyed()) {
-    window.webContents.once('did-finish-load', notify);
-    window.webContents.reload();
-  }
+  if (opened && !window.isDestroyed()) window.webContents.send('l2d:models-changed');
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => {
-    if (window) {
+    if (window && !window.isDestroyed()) {
       if (window.isMinimized()) window.restore();
       window.show();
       window.focus();

@@ -68,11 +68,28 @@ class TryoutManager {
         ? require('./auto-verify.cjs').loadStore(this.libraryRoot).records
         : [];
     const data = this.batch ? batch.batchFrom(catalog, number, { extraRecords }) : { samples: samplesFrom(catalog) };
+    const previous = this.availability;
     this.samples = data.samples;
     this.availability = data.availability || this.samples.map(s => ({ ...s, status: 'playable' }));
     this.auditedAt = data.auditedAt;
     this.release = data.release;
-    if (this.selected) this.selected = this.samples.find(s => s.id === this.selected.id) || this.samples[0];
+    if (!previous) return;
+    this.notes.setAllowed(this.samples.map(s => s.id));
+    const selected = this.samples.find(s => s.id === this.selected.id);
+    this.selected = selected || this.samples[0];
+    if (!selected) {
+      this.formIndex = 0;
+      if (this.shell) void this.dispose();
+    } else if (
+      this.shell &&
+      (previous.length !== this.availability.length ||
+        previous.some((s, i) => {
+          const next = this.availability[i];
+          return s.id !== next.id || s.status !== next.status || s.url !== next.url || s.reason !== next.reason;
+        }))
+    ) {
+      this.send('tryout:catalog', { samples: this.samples, availability: this.availability });
+    }
   }
   requireSample(id) {
     const sample = this.samples.find(s => s.id === id);

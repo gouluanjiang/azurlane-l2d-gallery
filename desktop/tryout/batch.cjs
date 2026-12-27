@@ -61,6 +61,61 @@ const merged = Object.freeze({
 });
 // Records the gallery verified on this computer for skins synced after this build
 // (desktop/tryout/auto-verify.cjs). They only fill gaps: a shipped record always wins.
+const shipped = new Map(merged.records.map(r => [r.id, r]));
+const usedModels = new Map(
+  merged.records.filter(r => r.status === 'matched').flatMap(r => r.candidates.map(c => [c.onlineId, r.id]))
+);
+function modelInUse(onlineId, id, records) {
+  const owner = usedModels.get(onlineId);
+  return (
+    (owner && owner !== id) ||
+    records.some(
+      r =>
+        r?.id !== id &&
+        !shipped.has(r?.id) &&
+        r?.status === 'matched' &&
+        Array.isArray(r.candidates) &&
+        r.candidates.some(c => c?.onlineId === onlineId)
+    )
+  );
+}
+// Ignore corrupt, obsolete and ambiguous local entries without hiding the rest of the gallery.
+function validLocalRecords(catalog, records) {
+  if (!records.length) return [];
+  const skins = new Map(catalog.skins.map(s => [s.id, s]));
+  const valid = records.filter(r => {
+    const skin = skins.get(r?.id);
+    if (
+      !skin ||
+      shipped.has(r.id) ||
+      r.status !== 'matched' ||
+      !['character', 'name', 'type'].every(key => skin[key] === r[key])
+    )
+      return false;
+    const list = r.candidates;
+    return (
+      Array.isArray(list) &&
+      list.length > 0 &&
+      list.length <= 2 &&
+      list.every(
+        c =>
+          c &&
+          c.character === skin.character &&
+          c.name === skin.name &&
+          typeof c.onlineId === 'string' &&
+          /^\d{5,8}$/.test(c.onlineId) &&
+          c.isLive2d === (c.dynamicType === 'live2d')
+      ) &&
+      new Set(list.map(c => c.onlineId)).size === list.length &&
+      formsFrom(list)
+    );
+  });
+  return valid.filter(
+    r =>
+      !valid.some(other => other !== r && other.id === r.id) &&
+      !r.candidates.some(c => modelInUse(c.onlineId, r.id, valid))
+  );
+}
 function mergedWith(extraRecords = []) {
   if (!extraRecords.length) return merged;
   const known = new Set(merged.records.map(r => r.id));
@@ -115,6 +170,7 @@ function formsFrom(candidates) {
   ];
 }
 function batchFrom(catalog, number = 1, { extraRecords = [] } = {}) {
+  extraRecords = number >= fullRelease ? validLocalRecords(catalog, extraRecords) : [];
   const release = releaseFrom(number, { extraRecords }),
     source = manifestFor(number, extraRecords);
   const availability = availabilityFrom(catalog, source, release.enabledIds).map(row => {
@@ -134,15 +190,19 @@ function batchFrom(catalog, number = 1, { extraRecords = [] } = {}) {
             : null;
       if (!row || row.status !== 'playable' || !forms)
         throw new Error('本批试玩资料不匹配，请恢复图鉴或核对映射：' + id);
-      const local =
-        number >= fullRelease ? extraRecords.find(r => r.id === id && !merged.records.some(m => m.id === id)) : null;
+      const local = extraRecords.find(r => r.id === id);
       const fromSupplement = supplement.records.some(s => s.id === id) && number >= fullRelease;
       return {
         ...row,
         onlineId: forms[0].onlineId,
         forms,
         label: local ? '本机自动核对' : release.newIds.includes(id) ? '本批新增' : '已验收皮肤',
-        verifiedAt: (local?.verifiedAt || (fromSupplement ? supplement : manifest).auditedAt).slice(0, 10)
+        verifiedAt: (local
+          ? typeof local.verifiedAt === 'string'
+            ? local.verifiedAt
+            : ''
+          : shipped.get(id)?.verifiedAt || (fromSupplement ? supplement : manifest).auditedAt
+        ).slice(0, 10)
       };
     });
   return {
@@ -153,4 +213,16 @@ function batchFrom(catalog, number = 1, { extraRecords = [] } = {}) {
   };
 }
 const { modelUrl: availabilityUrl } = require('./samples.cjs');
-module.exports = { newIds, enabledIds, secondIds, thirdIds, fourthIds, fullRelease, batchFrom, releaseFrom, formsFrom };
+module.exports = {
+  validLocalRecords,
+  modelInUse,
+  newIds,
+  enabledIds,
+  secondIds,
+  thirdIds,
+  fourthIds,
+  fullRelease,
+  batchFrom,
+  releaseFrom,
+  formsFrom
+};

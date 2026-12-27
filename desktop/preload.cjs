@@ -8,6 +8,11 @@ contextBridge.exposeInMainWorld('l2dDesktop', {
   settings: () => ipcRenderer.invoke('l2d:settings'),
   setSettings: patch => ipcRenderer.invoke('l2d:settings-set', patch),
   tryoutCatalog: () => ipcRenderer.invoke('l2d:tryout-catalog'),
+  onModelsChanged: callback => {
+    const listener = () => callback();
+    ipcRenderer.on('l2d:models-changed', listener);
+    return () => ipcRenderer.removeListener('l2d:models-changed', listener);
+  },
   openSample: id => ipcRenderer.invoke('l2d:sample', id),
   tryoutState: () => ipcRenderer.invoke('l2d:tryout-state'),
   onTryout: callback => {

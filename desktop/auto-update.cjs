@@ -12,7 +12,7 @@ function updateSettings(root) {
         !value ||
         typeof value !== 'object' ||
         Array.isArray(value) ||
-        ['autoSync', 'autoTryout'].some(key => key in value && typeof value[key] !== 'boolean')
+        ['autoSync', 'autoTryout'].some(key => typeof value[key] !== 'boolean')
       )
         throw new Error('format');
     } catch (error) {
