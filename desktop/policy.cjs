@@ -9,7 +9,8 @@ function externalUrl(value) {
   return url.href;
 }
 // Addresses the main process requests itself (the sync worker has its own checks in
-// scripts/lib/transport.mjs). Only the release feed: the new-version notice.
+// scripts/lib/transport.mjs). Automatic program checks use only the release feed.
+// A confirmed install has a separate exact asset policy in program-update.cjs.
 const RELEASE_FEED = 'https://api.github.com/repos/gouluanjiang/azurlane-l2d-gallery/releases/latest';
 const FETCH_ALLOWED = new Set([RELEASE_FEED]);
 function fetchUrl(value) {

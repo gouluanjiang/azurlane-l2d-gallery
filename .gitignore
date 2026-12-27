@@ -1,5 +1,6 @@
 assets/
 .l2d-update/
+.l2d-upgrade-*/
 .local-tools/
 local-config.json
 node_modules/

@@ -24,3 +24,6 @@ try { $icon.Save($stream) } finally { $stream.Dispose(); $icon.Dispose(); $graph
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 & $compiler /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /reference:System.Windows.Forms.dll (('/out:') + (Join-Path $ProjectRoot $OutputName)) (('/win32icon:') + (Join-Path $ProjectRoot 'desktop\icon.ico')) (('/win32manifest:') + (Join-Path $ProjectRoot 'desktop\app.manifest')) (Join-Path $ProjectRoot 'desktop\Launcher.cs')
 if ($LASTEXITCODE -ne 0) { throw '桌面入口编译失败' }
+$helper = Join-Path $ProjectRoot '.local-tools\desktop-build\ProgramUpdate.exe'
+& $compiler /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /reference:System.IO.Compression.dll /reference:System.Web.Extensions.dll (('/out:') + $helper) (('/win32manifest:') + (Join-Path $ProjectRoot 'desktop\app.manifest')) (Join-Path $ProjectRoot 'desktop\ProgramUpdate.cs')
+if ($LASTEXITCODE -ne 0) { throw '程序升级助手编译失败' }

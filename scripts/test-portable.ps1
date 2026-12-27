@@ -11,6 +11,9 @@ Expand-Archive -LiteralPath $zip.FullName -DestinationPath $temp
 $root = Join-Path $temp '碧蓝航线图鉴'
 $entry = Get-Item -LiteralPath "$root/碧蓝航线图鉴.exe"
 if ($entry.VersionInfo.FileVersion -ne "$version.0") { throw 'Wrong launcher version' }
+if (!(Test-Path -LiteralPath "$root/.desktop/resources/ProgramUpdate.exe" -PathType Leaf)) {
+    throw 'Missing portable program updater'
+}
 if ((Test-Path "$root/.desktop-data") -or (Get-ChildItem "$root/assets" -Recurse -Force -File)) {
     throw 'Package includes private data or artwork'
 }

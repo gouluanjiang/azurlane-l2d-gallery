@@ -20,6 +20,7 @@ const { ThumbCache } = require('./thumbs.cjs');
 const { Thumbnailer } = require('./thumbnailer.cjs');
 const { FavoritesStore } = require('./favorites.cjs');
 const releaseCheck = require('./release-check.cjs');
+const { programUpdater, acknowledge } = require('./program-update.cjs');
 const argument = name => {
   const i = process.argv.indexOf(name);
   return i >= 0 ? process.argv[i + 1] : undefined;
@@ -110,9 +111,33 @@ function authorized(event) {
 }
 const { updateSettings, checkModels } = require('./auto-update.cjs');
 const { readSettings, writeSettings } = updateSettings(libraryRoot);
+const program = programUpdater({
+  root: libraryRoot,
+  version: app.getVersion(),
+  // Electron net.fetch cancels manual redirects. Node's fetch exposes
+  // the GitHub Location header for validation before following it.
+  fetchImpl: fetch,
+  blocked: () => !!worker || job.phase === 'running' || !window || window.isDestroyed(),
+  publish: status => {
+    if (!window.isDestroyed()) window.webContents.send('l2d:program-progress', status);
+  },
+  confirm: async ({ version, size }) => {
+    const { response } = await dialog.showMessageBox(window, {
+      type: 'question',
+      buttons: ['下载并重启', '取消'],
+      defaultId: 0,
+      cancelId: 1,
+      title: '更新图鉴程序',
+      message: `从 ${app.getVersion()} 更新到 ${version}？`,
+      detail: `将从 GitHub 下载约 ${Math.ceil(size / 1048576)} MB。校验通过后图鉴会自动重启，保留已下载的图片、收藏、笔记和设置。`
+    });
+    return response === 0;
+  },
+  quit: () => app.quit()
+});
 function startUpdate(operation, { auto = false } = {}) {
   if (!['sync', 'check', 'rollback'].includes(operation)) throw new Error('未知操作');
-  if (worker || job.phase === 'running') return { started: false, busy: true };
+  if (worker || job.phase === 'running' || program.busy) return { started: false, busy: true };
   const { promise: done, resolve: finishedUpdate } = Promise.withResolvers();
   const script = operation === 'check' ? 'check-updates.mjs' : 'sync.mjs';
   const args = operation === 'check' ? ['--apply-local'] : operation === 'rollback' ? ['--rollback'] : ['--public'];
@@ -213,7 +238,7 @@ function startUpdate(operation, { auto = false } = {}) {
 }
 
 // Asks GitHub for the latest release (one request, only with 自动更新 on, at most every 12 h).
-// Failures stay silent and are retried on the next start; the notice never downloads anything.
+// The automatic check never downloads a package.
 async function checkRelease(settings) {
   if (!releaseCheck.checkDue(settings)) return;
   const latest = await releaseCheck.fetchLatestRelease({
@@ -228,6 +253,7 @@ async function checkRelease(settings) {
 // Runs once after start: sync the published catalog (at most every 12 h), then let the
 // tryout look up skins that are still in review. Reloads the page only when something changed.
 async function autoUpdate() {
+  if (program.busy || window.isDestroyed()) return;
   const settings = readSettings(),
     now = Date.now();
   if (settings.error) throw new Error(settings.error);
@@ -418,6 +444,14 @@ else {
         if (!selfTest && !sampleTest) window.show();
       });
       window.on('close', event => {
+        if (program.busy && !quitting) {
+          event.preventDefault();
+          dialog.showMessageBox(window, {
+            type: 'info',
+            message: '正在更新程序。请在设置中取消下载，或等待图鉴自动重启。'
+          });
+          return;
+        }
         if (worker && !quitting) {
           event.preventDefault();
           dialog.showMessageBox(window, {
@@ -431,6 +465,18 @@ else {
       ipcMain.handle('l2d:state', event => {
         authorized(event);
         return currentState();
+      });
+      ipcMain.handle('l2d:program-check', event => {
+        authorized(event);
+        return program.check();
+      });
+      ipcMain.handle('l2d:program-install', (event, version) => {
+        authorized(event);
+        return program.install(version);
+      });
+      ipcMain.handle('l2d:program-cancel', event => {
+        authorized(event);
+        program.cancel();
       });
       ipcMain.handle('l2d:start', (event, operation) => {
         authorized(event);
@@ -502,6 +548,25 @@ else {
         return tryout.open(id);
       });
       await window.loadURL('l2d://gallery/index.html');
+      if (argument('--post-update')) {
+        // A valid catalog and working renderer must both be available before
+        // the updater considers the new installation healthy.
+        const ready = await window.webContents.executeJavaScript(`new Promise(resolve=>{
+          const end=Date.now()+15000;
+          const check=()=>document.documentElement.dataset.desktopReady==='true' && window.l2dGallery && window.L2D_SKINS_DATA?.skins?.length
+            ? resolve(true) : Date.now()>=end ? resolve(false) : setTimeout(check,100);
+          check();
+        })`);
+        if (!ready) throw new Error('升级后图鉴未能正常启动');
+        acknowledge(libraryRoot, argument('--post-update'), app.getVersion());
+      }
+      if (process.argv.includes('--program-update-failed')) {
+        dialog.showMessageBox(window, {
+          type: 'warning',
+          message: '新版未能安装，已恢复原版本。',
+          detail: '请关闭其他图鉴窗口，检查剩余空间后重试。'
+        });
+      }
       // The official gallery updates itself a few seconds after start; batch apps and test runs do not.
       if (!selfTest && !sampleTest && (galleryTryout || !batchBuild))
         setTimeout(
@@ -551,7 +616,7 @@ else {
         );
         fs.mkdirSync(path.dirname(failurePath), { recursive: true });
         fs.writeFileSync(failurePath, JSON.stringify({ error: error.stack }, null, 2));
-      } else dialog.showErrorBox('图鉴启动失败', error.message);
+      } else if (!argument('--post-update')) dialog.showErrorBox('图鉴启动失败', error.message);
       quitting = true;
       if (worker) worker.kill();
       app.exit(1);

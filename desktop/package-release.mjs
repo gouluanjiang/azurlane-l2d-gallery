@@ -27,11 +27,13 @@ const text = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 for (const file of [
   'desktop/main.cjs', 'desktop/policy.cjs', 'desktop/auto-update.cjs', 'desktop/preload.cjs',
   'desktop/gallery-view.js', 'desktop/renderer.js', 'desktop/tryout/index.html', 'desktop/tryout/player.js',
-  'desktop/tryout/batch.cjs', 'scripts/lib/sync-engine.mjs'
+  'desktop/tryout/batch.cjs', 'desktop/program-update.cjs', 'desktop/ProgramUpdate.cs',
+  'desktop/tryout/site-lookup.cjs', 'desktop/tryout/auto-verify.cjs', 'scripts/lib/sync-engine.mjs'
 ]) {
   if (text(path.join(root, file)) !== text(path.join(runtime, 'resources/app', file))) throw new Error(`运行时与源码不一致，请先构建：${file}`);
 }
 const catalog = JSON.parse(fs.readFileSync(path.join(root, 'data/catalog.json'), 'utf8'));
+if (!fs.existsSync(path.join(runtime,'resources','ProgramUpdate.exe'))) throw new Error('缺少程序升级助手');
 const sourceless = catalog.skins.filter(s => !s.artworkSource);
 if (sourceless.length) throw new Error(`${sourceless.length} 款皮肤缺少公开图片来源，新电脑无法补齐：${sourceless[0].character}「${sourceless[0].name}」`);
 
@@ -63,6 +65,7 @@ fs.writeFileSync(path.join(stage, '使用说明.txt'), `碧蓝航线图鉴 ${app
 \r
 之后每次启动会自动同步云端图鉴（最多每 12 小时一次），新皮肤的试玩模型\r
 也会自动查找。可在“设置”里关闭。试玩需要联网，已下载的图片离线可用。\r
+升级程序请点“设置与更新 → 程序更新 → 检查新版”，确认下载后自动重启。\r
 \r
 你的笔记、设置和浏览数据保存在本文件夹的 .desktop-data 中，升级时请保留。\r
 项目主页：https://github.com/gouluanjiang/azurlane-l2d-gallery\r

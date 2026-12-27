@@ -62,6 +62,7 @@ const merged = Object.freeze({
 // Records the gallery verified on this computer for skins synced after this build
 // (desktop/tryout/auto-verify.cjs). They only fill gaps: a shipped record always wins.
 const shipped = new Map(merged.records.map(r => [r.id, r]));
+const supplementIds = new Set(supplement.records.map(r => r.id));
 const usedModels = new Map(
   merged.records.filter(r => r.status === 'matched').flatMap(r => r.candidates.map(c => [c.onlineId, r.id]))
 );
@@ -130,7 +131,7 @@ const releases = Object.freeze([
   { label: '第二批', version: '1.4.0-batch.2', newIds: secondIds },
   { label: '第三批', version: '1.5.0-batch.3', newIds: thirdIds },
   { label: '第四批', version: '1.6.1-batch.4', newIds: fourthIds }, // 1.6.1: follows the l2d.su /azurlane/ page move
-  { label: '全部皮肤', version: '1.8.6-all', all: true } // every verified skin; newly synced skins stay in review until verified
+  { label: '全部皮肤', version: '1.8.7-all', all: true } // every verified skin; newly synced skins stay in review until verified
 ]);
 const manifestFor = (number, extraRecords) => (number >= fullRelease ? mergedWith(extraRecords) : manifest);
 const fixedIds = number => [
@@ -178,10 +179,13 @@ function batchFrom(catalog, number = 1, { extraRecords = [] } = {}) {
     const forms = formsFrom(row.candidates);
     return forms ? { ...row, url: availabilityUrl(forms[0].onlineId) } : row;
   });
+  const byId = new Map(availability.map(row => [row.id, row]));
+  const localById = new Map(extraRecords.map(r => [r.id, r]));
+  const newSet = new Set(release.newIds);
   const samples = release.enabledIds
-    .filter(id => catalog.skins.some(s => s.id === id) || number < fullRelease)
+    .filter(id => byId.has(id) || number < fullRelease)
     .map(id => {
-      const row = availability.find(s => s.id === id);
+      const row = byId.get(id);
       const forms =
         row && number >= fullRelease
           ? formsFrom(row.candidates)
@@ -190,19 +194,17 @@ function batchFrom(catalog, number = 1, { extraRecords = [] } = {}) {
             : null;
       if (!row || row.status !== 'playable' || !forms)
         throw new Error('本批试玩资料不匹配，请恢复图鉴或核对映射：' + id);
-      const local = extraRecords.find(r => r.id === id);
-      const fromSupplement = supplement.records.some(s => s.id === id) && number >= fullRelease;
+      const local = localById.get(id);
+      const fromSupplement = number >= fullRelease && supplementIds.has(id);
+      const date =
+        local?.verifiedAt ??
+        (fromSupplement ? shipped.get(id)?.verifiedAt || supplement.auditedAt : manifest.auditedAt);
       return {
         ...row,
         onlineId: forms[0].onlineId,
         forms,
-        label: local ? '本机自动核对' : release.newIds.includes(id) ? '本批新增' : '已验收皮肤',
-        verifiedAt: (local
-          ? typeof local.verifiedAt === 'string'
-            ? local.verifiedAt
-            : ''
-          : shipped.get(id)?.verifiedAt || (fromSupplement ? supplement : manifest).auditedAt
-        ).slice(0, 10)
+        label: local ? '本机自动核对' : newSet.has(id) ? '本批新增' : '已验收皮肤',
+        verifiedAt: typeof date === 'string' ? date.slice(0, 10) : ''
       };
     });
   return {
