@@ -1,8 +1,8 @@
 window.L2D_SKINS_DATA = {
   "schemaVersion": 2,
-  "version": "20261226T083746922Z-4e2b2f23a932",
+  "version": "20261230T091838234Z-4e2b2f23a932",
   "updatedTo": "2026-12-24",
-  "checkedAt": "2026-12-26T08:37:46.922Z",
+  "checkedAt": "2026-12-30T09:18:38.234Z",
   "skins": [
     {
       "id": "azl-3952c66d501a9c8b",

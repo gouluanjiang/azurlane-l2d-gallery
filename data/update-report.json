@@ -1,7 +1,7 @@
 {
   "status": "success",
-  "checkedAt": "2026-12-26T08:37:46.922Z",
-  "since": "2026-11-11",
+  "checkedAt": "2026-12-30T09:18:38.234Z",
+  "since": "2026-11-15",
   "sources": [
     {
       "name": "碧蓝航线官网公告列表",
@@ -41,19 +41,6 @@
     }
   ],
   "announcements": [
-    {
-      "id": 18574,
-      "title": "2026维护公告（2026年11月12日10:00）",
-      "date": "2026-11-12",
-      "url": "https://game.bilibili.com/blhx/news/#news_detail_id=18574",
-      "apiUrl": "https://api.biligame.com/news/18574",
-      "bodySha256": "2f8811a024b9123233091ffe6bf678f8d9eb58972fa1d7802236ed05c1363309",
-      "bodyCharacters": 1491,
-      "newSkins": [],
-      "returningSkins": [],
-      "acceptedIds": [],
-      "reviewCount": 0
-    },
     {
       "id": 18607,
       "title": "2026维护公告（2026年11月19日10:00）",
@@ -449,16 +436,12 @@
           "evidence": "纳希莫夫海军上将-「聚光灯下的初体验」【Live2D】"
         }
       ],
-      "acceptedIds": [
-        "azl-839e8bc8846e25fb",
-        "azl-911bb96c342eccf0",
-        "azl-537ce66c2d897a62"
-      ],
+      "acceptedIds": [],
       "reviewCount": 0
     }
   ],
   "warnings": [],
-  "newCount": 3,
+  "newCount": 0,
   "reviewCount": 0,
   "latestAnnouncement": "2026-12-24"
 }
