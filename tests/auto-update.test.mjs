@@ -77,12 +77,14 @@ test('the local store survives a restart and an unreadable file is set aside, no
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
-test('a stalled page is reopened through the other accepted address of the same skin', () => {
-  const { alternateModelUrl, allowedModelUrl } = require('../desktop/tryout/samples.cjs');
-  const sample = { onlineId: '299034' };
-  const fromNew = alternateModelUrl('https://l2d.su/azurlane/skins/299034/', sample), fromOld = alternateModelUrl('https://l2d.su/cn/skins/299034/', sample);
-  assert.equal(fromNew, 'https://l2d.su/cn/skins/299034/'); assert.equal(fromOld, 'https://l2d.su/azurlane/skins/299034/');
-  for (const url of [fromNew, fromOld, alternateModelUrl('', sample)]) assert.equal(allowedModelUrl(url, sample), true);
+test('model loads and retries use the current URL of the selected form', () => {
+  const { modelUrl, allowedModelUrl } = require('../desktop/tryout/samples.cjs');
+  for (const onlineId of ['299034', '818011', '805033']) {
+    const url = modelUrl(onlineId);
+    assert.equal(url, `https://l2d.su/azurlane/skins/${onlineId}/`);
+    assert.equal(allowedModelUrl(url, { onlineId }), true);
+    assert.equal(allowedModelUrl(url, { onlineId: '999999' }), false);
+  }
 });
 
 test('new and least recently checked skins get a turn even on infrequent starts', () => {

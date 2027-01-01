@@ -5,6 +5,7 @@ const listen = (channel, callback) => {
   return () => ipcRenderer.removeListener(channel, handler);
 };
 contextBridge.exposeInMainWorld('l2dTryout', {
+  isMac: process.platform === 'darwin',
   init: () => ipcRenderer.invoke('tryout:init'),
   select: id => ipcRenderer.invoke('tryout:select', id),
   retry: () => ipcRenderer.invoke('tryout:retry'),

@@ -15,7 +15,7 @@
    npm test
    npm run validate
    ```
-   改动桌面端或试玩台时，请再用 `npm run desktop:build` 打包，并实际打开 `碧蓝航线图鉴.exe` 检查。
+   改动桌面端或试玩台时，请再用 `npm run desktop:build` 打包。Windows 打开 `碧蓝航线图鉴.exe`，Mac 打开 `dist/碧蓝航线图鉴.app`，检查图鉴、试玩加载、动作播放和返回图鉴。
 3. 发起 Pull Request，写清改了什么、为什么改、怎么验证的。CI 会在 Windows 和 Linux 上运行同样的检查。
 
 ## 需要遵守的约定

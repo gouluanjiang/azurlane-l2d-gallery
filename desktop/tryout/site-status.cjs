@@ -29,6 +29,17 @@ const errorName = value =>
     .toUpperCase();
 const serverError = status => Number.isInteger(status) && status >= 500 && status <= 599;
 
+// The site can ask for a manual check before it starts loading a model.
+// Only identify the widget by its URL. Never interact with or log its contents.
+function waitingForVerification(ui, frames) {
+  return (
+    !ui.modelLoaded &&
+    !ui.canvas &&
+    !ui.loading &&
+    frames.some(frame => !frame.detached && frame.url.startsWith('https://challenges.cloudflare.com/'))
+  );
+}
+
 // A main-frame load error (did-fail-load).
 function classifyLoadError(error, { online = true } = {}) {
   const name = errorName(error);
@@ -51,4 +62,4 @@ const MESSAGES = {
   'site-down': '在线模型网站 l2d.su 暂时无法访问'
 };
 
-module.exports = { classifyLoadError, classifyAttempt, serverError, MESSAGES };
+module.exports = { classifyLoadError, classifyAttempt, waitingForVerification, serverError, MESSAGES };

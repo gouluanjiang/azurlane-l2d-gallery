@@ -27,6 +27,8 @@ async function run({ window, tryout, libraryRoot, testRound, errors }) {
           ? 'interaction'
           : 'portraits';
   assert(['regression', 'portraits', 'interaction'].includes(mode), 'Unknown batch test mode');
+  const onlyIndex = process.argv.indexOf('--test-only-skin');
+  const initial = onlyIndex < 0 ? tryout.samples[0] : tryout.requireSample(process.argv[onlyIndex + 1]);
   const report = {
     status: 'running',
     round: Number(testRound),
@@ -41,10 +43,16 @@ async function run({ window, tryout, libraryRoot, testRound, errors }) {
     write();
   };
   const hash = file => (fs.existsSync(file) ? createHash('sha256').update(fs.readFileSync(file)).digest('hex') : null);
-  const build = JSON.parse(
-    fs.readFileSync(path.join(libraryRoot, `verification/${tryout.reportScope}/build.json`), 'utf8')
-  );
-  const protectedFiles = build.protectedFiles.map(row => ({
+  // Mac bundles and source runs have a writable library separate from the build.
+  const buildPath = path.join(libraryRoot, `verification/${tryout.reportScope}/build.json`);
+  const files = fs.existsSync(buildPath)
+    ? JSON.parse(fs.readFileSync(buildPath, 'utf8')).protectedFiles
+    : [
+        { file: 'data/catalog.json' },
+        { file: 'data/skins-data.js' },
+        { file: `.desktop-data/${tryout.testScope}/tryout-notes/play-notes.v1.json` }
+      ];
+  const protectedFiles = files.map(row => ({
     file: row.file,
     sha256: hash(path.join(libraryRoot, row.file))
   }));
@@ -91,7 +99,9 @@ async function run({ window, tryout, libraryRoot, testRound, errors }) {
     );
     await until(() => local(`document.body.dataset.skinId===${JSON.stringify(id)}`), 'selection applied', 5000);
     await ready(id);
-    assert.equal(tryout.model.occluded, false);
+    // When the selected skin is unchanged, ready() resolves before the
+    // picker's asynchronous close event restores the native view.
+    await until(() => !tryout.model.occluded && tryout.model.view?.getVisible(), 'selected model visible', 3000);
   }
   const pointer = async p => {
     const wc = tryout.model.contents;
@@ -319,7 +329,7 @@ async function run({ window, tryout, libraryRoot, testRound, errors }) {
       4000
     );
     step('gallery-regression', original);
-    await gallery(`document.querySelector('[data-tryout="${tryout.samples[0].id}"]').click()`);
+    await gallery(`document.querySelector('[data-tryout="${initial.id}"]').click()`);
     await until(() => tryout.shell && tryout.active, 'player view', 10000);
     await until(() => local('document.documentElement.dataset.tryoutReady==="true"'), 'player shell', 12000);
     step('player-window', {
@@ -335,7 +345,7 @@ async function run({ window, tryout, libraryRoot, testRound, errors }) {
       body: await remote('document.body.innerText.slice(0,2200)'),
       viewport: await remote('({width:innerWidth,height:innerHeight,visibility:document.visibilityState})')
     });
-    await ready(tryout.samples[0].id);
+    await ready(initial.id);
     await click('choose-skin');
     await until(() => local('document.getElementById("skin-picker").open'), 'skin picker', 5000);
     const counts = await local(
@@ -386,7 +396,7 @@ async function run({ window, tryout, libraryRoot, testRound, errors }) {
     const notOpen = tryout.availability.find(s => s.status !== 'playable')?.id || 'azl-0000000000000000';
     const denied = await local(`window.l2dTryout.select(${JSON.stringify(notOpen)}).then(()=>false,()=>true)`);
     assert.equal(denied, true);
-    const year = tryout.samples[0].releaseDate.slice(0, 4);
+    const year = initial.releaseDate.slice(0, 4);
     await local(
       `document.getElementById('skin-year').value='${year}';document.getElementById('skin-year').dispatchEvent(new Event('change'));`
     );
@@ -416,14 +426,12 @@ async function run({ window, tryout, libraryRoot, testRound, errors }) {
           ? tryout.release.enabledIds
           : tryout.release.newIds;
     let subjects = tryout.batch ? tryout.samples.filter(s => coveredIds.includes(s.id)) : tryout.samples;
-    const onlyIndex = process.argv.indexOf('--test-only-skin');
     if (onlyIndex >= 0) {
-      const id = process.argv[onlyIndex + 1];
       assert(
-        subjects.some(s => s.id === id),
+        subjects.some(s => s.id === initial.id),
         'Unknown diagnostic skin'
       );
-      subjects = subjects.filter(s => s.id === id);
+      subjects = [initial];
     }
     step('coverage-plan', {
       available: sampleCount,
@@ -496,7 +504,7 @@ async function run({ window, tryout, libraryRoot, testRound, errors }) {
         const spineLabel = await remote(
           "document.querySelector('.model-settings-inline')?.textContent.trim().slice(0,40)||''"
         );
-        assert.equal(/SPINE #(\d+)/.exec(spineLabel)?.[1], sample.forms[1].onlineId, spineLabel); // the site may prefix a short costume tag
+        assert.equal(/\bSpine\s*#(\d+)/i.exec(spineLabel)?.[1], sample.forms[1].onlineId, spineLabel);
         load.spine = {
           onlineId: sample.forms[1].onlineId,
           readyMs: tryout.model.state.readyMs,
@@ -522,7 +530,7 @@ async function run({ window, tryout, libraryRoot, testRound, errors }) {
       step('skin-verified', load);
     }
     if (deep) {
-      await choose(tryout.samples[0].id);
+      await choose(initial.id);
       // No guide panel any more: the model area takes the whole width of the window.
       const stageWidth = () => local("document.getElementById('stage').getBoundingClientRect().width");
       const fullWidth = await stageWidth();
@@ -608,7 +616,7 @@ async function run({ window, tryout, libraryRoot, testRound, errors }) {
       tryout.model.session.webRequest.onBeforeRequest(null);
       await click('stage-retry');
       await until(() => tryout.model.state.phase !== 'error', 'retry starts', 5000);
-      await ready(tryout.samples[0].id);
+      await ready(initial.id);
       step('failure-retry-and-release', { method: 'Request failure in isolated test session' });
       await click('back-gallery');
       // Back to the gallery hides the tryout but keeps the model loaded, silent and unseen.
@@ -620,7 +628,7 @@ async function run({ window, tryout, libraryRoot, testRound, errors }) {
       await until(() => gallery('!document.getElementById("desktop-resume").hidden'), 'resume entry in gallery', 5000);
       await gallery('document.getElementById("desktop-resume").click()');
       await until(() => tryout.active, 'reopen', 12000);
-      await ready(tryout.samples[0].id);
+      await ready(initial.id);
       await until(
         () => tryout.model.view.getVisible() && !tryout.model.contents.isAudioMuted(),
         'model shown again',
@@ -633,7 +641,7 @@ async function run({ window, tryout, libraryRoot, testRound, errors }) {
       const recent = await local(
         "[...document.querySelectorAll('#recent-list .sample-choice')].map(e=>e.dataset.skinId)"
       );
-      assert.equal(recent[0], tryout.samples[0].id);
+      assert.equal(recent[0], initial.id);
       await click('close-picker');
       await until(() => !tryout.model.occluded, 'picker closed', 3000);
       step('close-reopen-and-recent', { recent });

@@ -21,8 +21,9 @@ img{display:block}
 .primary:hover{filter:brightness(1.07)}.primary:active{transform:scale(.97)}
 
 /* 顶栏：返回、当前皮肤（点它切换）、形态、状态、工具 */
-/* No system title bar: this bar drags the window; Windows draws its buttons over the right end. */
-.topbar{display:flex;align-items:center;gap:8px;height:54px;padding:0 150px 0 12px;flex:none;-webkit-app-region:drag;transition:transform .6s var(--ease),opacity .3s}
+/* Only reserve space for window controls when they overlay the page. */
+.topbar{display:flex;align-items:center;gap:8px;height:54px;padding:0 12px;flex:none;transition:transform .6s var(--ease),opacity .3s}
+body:not(.mac) .topbar{padding-right:150px;-webkit-app-region:drag}
 .topbar button,.topbar select{-webkit-app-region:no-drag}
 body:has(dialog[open]) .topbar{-webkit-app-region:no-drag}
 .who{display:flex;align-items:center;gap:10px;min-width:0;flex:0 1 auto;height:44px;padding:0 12px 0 5px;border-radius:12px;text-align:left;transition:background .2s}

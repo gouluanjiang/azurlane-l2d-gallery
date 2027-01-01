@@ -14,6 +14,7 @@
     "sync": "node scripts/sync.mjs",
     "preview": "node scripts/preview.mjs",
     "desktop:build": "node desktop/build.mjs",
+    "desktop:build:mac": "node desktop/build-mac.mjs",
     "audit:playable": "node scripts/audit-playable.mjs",
     "desktop:dev": "electron .",
     "release:pack": "node desktop/package-release.mjs",

@@ -8,6 +8,7 @@
   const icon = page.icon;
   const $ = id => document.getElementById(id);
   document.body.classList.add('desktop');
+  document.body.classList.toggle('mac', api.isMac);
 
   const brand = $('brand');
   brand.classList.add('desktop-brand');
@@ -44,11 +45,11 @@
     ${row('皮肤目录', '<span id="desktop-update-line">正在载入…</span>', `<button id="desktop-sync" class="btn" type="button">${icon('reload')}检查更新</button>`)}
     <div class="desktop-bar" id="desktop-settings-bar" hidden><i></i></div>
     <div class="desktop-auto-settings">
-      <label class="desktop-row"><div><b>启动时自动检查更新</b><small>最多每 12 小时一次，同时查看有没有新版本</small></div><input class="desktop-switch" type="checkbox" id="desktop-auto-sync"></label>
+      <label class="desktop-row"><div><b>启动时自动检查更新</b><small id="desktop-auto-hint">每 12 小时最多检查一次皮肤目录</small></div><input class="desktop-switch" type="checkbox" id="desktop-auto-sync"></label>
       <label class="desktop-row"><div><b>自动为新皮肤查找试玩模型</b><small>找不到的 3 天后再试</small></div><input class="desktop-switch" type="checkbox" id="desktop-auto-tryout"></label>
       <p id="desktop-auto-status" class="desktop-hint"></p>
     </div>
-    ${row('软件文件夹', '程序、图片和设置都在同一个文件夹里，搬家时请移动整个文件夹', `<button id="desktop-folder" class="btn" type="button">${icon('folder')}打开</button>`)}
+    ${row(api.isMac ? '图鉴数据文件夹' : '软件文件夹', api.isMac ? '图片、收藏和设置保存在本机，替换应用时会保留' : '程序、图片和设置都在同一个文件夹里，搬家时请移动整个文件夹', `<button id="desktop-folder" class="btn" type="button">${icon('folder')}打开</button>`)}
     ${row('回退皮肤目录', '<span id="desktop-rollback-note">图鉴记录恢复到上一次更新前，已下载的图片保留</span>', '<button id="desktop-rollback" class="btn" type="button">回退</button>')}
     <p id="desktop-no-backup" class="desktop-hint" hidden>目前没有可回退的版本；下次成功更新后会自动保存备份。</p>
     <details class="desktop-more"><summary>更多</summary>
@@ -192,6 +193,8 @@
   $('desktop-confirm-rollback').addEventListener('click', () => { confirm.close(); start('rollback'); });
   const releaseLink = $('desktop-release'), programButton = $('desktop-program');
   const programLine = $('desktop-program-line'), programBar = $('desktop-program-bar');
+  const programRow = programButton.closest('.desktop-row');
+  programRow.hidden = true;
   let available = null, installing = false, currentVersion = '', cancelling = false;
   function showRelease(release) {
     if (installing) return;
@@ -254,6 +257,8 @@
   });
   api.onProgress(render);
   api.state().then(state => {
+    programRow.hidden = !state.programUpdates;
+    if (state.programUpdates) $('desktop-auto-hint').textContent = '最多每 12 小时一次，同时查看有没有新版本';
     hasRollback = state.hasRollback;
     $('desktop-no-backup').hidden = hasRollback;
     $('desktop-version').textContent = `桌面版${state.appVersion ? ` ${state.appVersion}` : ''} · ${state.total} 款皮肤 · 资料更新至 ${state.updatedTo}`;

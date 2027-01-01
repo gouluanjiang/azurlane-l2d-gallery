@@ -1,5 +1,6 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('l2dDesktop', {
+  isMac: process.platform === 'darwin',
   state: () => ipcRenderer.invoke('l2d:state'),
   start: operation => ipcRenderer.invoke('l2d:start', operation),
   checkProgram: () => ipcRenderer.invoke('l2d:program-check'),

@@ -4,6 +4,7 @@ assets/
 .local-tools/
 local-config.json
 node_modules/
+/dist/
 .desktop/
 .desktop-sample/
 .desktop-batch-1/

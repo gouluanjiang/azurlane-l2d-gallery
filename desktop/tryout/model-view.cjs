@@ -3,7 +3,7 @@ const { EventEmitter } = require('node:events');
 const fs = require('node:fs');
 const path = require('node:path');
 const { inspectScript, modelIsReady } = require('./readiness.cjs');
-const { allowedModelUrl, alternateModelUrl } = require('./samples.cjs');
+const { allowedModelUrl, modelUrl } = require('./samples.cjs');
 const siteStatus = require('./site-status.cjs');
 
 const embeddedStyle = `
@@ -287,6 +287,7 @@ class ModelView extends EventEmitter {
       if (current()) {
         this.attempt.mainStatuses.push({ url: shortUrl(url), status, atMs: this.elapsed() });
         this.attempt.mainStatuses = this.attempt.mainStatuses.slice(-10);
+        if (status === 404 || status === 410) this.fail('在线模型页面暂时不存在，请稍后重试。', `MODEL_HTTP_${status}`);
       }
     });
     wc.on('did-navigate-in-page', (_event, url, mainFrame) => {
@@ -388,6 +389,17 @@ class ModelView extends EventEmitter {
             message: this.suspended ? '回到试玩台后继续载入模型…' : '窗口已最小化，恢复后继续载入模型…',
             elapsedMs: this.elapsed()
           });
+        } else if (siteStatus.waitingForVerification(ui, wc.mainFrame.framesInSubtree)) {
+          // A reload would discard the check the user is completing in the visible site.
+          this.attempt.progressKey = null;
+          armDeadline();
+          const changed = this.state.phase !== 'verification';
+          this.publish({
+            phase: 'verification',
+            message: '等待网站验证，请按下方提示操作',
+            elapsedMs: this.elapsed()
+          });
+          if (changed) this.record();
         } else {
           // The site sometimes stops mid-download (progress frozen) or leaves a blank page.
           // Reload (at most twice) when nothing visible has changed for stallMs, instead of waiting out the deadline.
@@ -395,7 +407,7 @@ class ModelView extends EventEmitter {
           const retries = this.attempt.autoRetries || [];
           // After a site deploy a page (locally or at the CDN) can point at script files that no
           // longer exist ("Failed to load module script ... text/html"); the page then never starts.
-          // Switch addresses as soon as that shows, rather than after stallMs without progress.
+          // Refresh immediately on a stale script rather than waiting for the stall timer.
           const staleScripts = this.attempt.consoleErrors.some(text => /Failed to load module script/.test(text));
           const staleNow = staleScripts && !ui.mounted && !this.attempt.cacheCleared;
           if (progressKey !== this.attempt.progressKey) {
@@ -421,20 +433,19 @@ class ModelView extends EventEmitter {
             this.attempt.controlsPrepared = false;
             this.publish({
               phase: 'connecting',
-              message: staleNow ? '在线页面已过期，正在换一个地址载入…' : '模型资源下载停滞，正在自动重新载入…',
+              message: staleNow ? '在线页面已过期，正在刷新…' : '模型资源下载停滞，正在自动重新载入…',
               elapsedMs: this.elapsed()
             });
             armDeadline();
             this.record();
-            // Stale scripts, or the second retry: clear this session's cache and open the skin's
-            // other accepted address.
+            // The old /cn/ pages return 404. Reload the same skin at its current address.
             if (retries.length || staleScripts) {
               this.attempt.cacheCleared = true;
               await this.session.clearCache().catch(() => {});
               if (!current()) return;
-              const alternate = alternateModelUrl(wc.getURL(), sample);
-              this.attempt.autoRetries.at(-1).url = alternate;
-              wc.loadURL(alternate).catch(() => {});
+              const url = modelUrl(sample.onlineId);
+              this.attempt.autoRetries.at(-1).url = url;
+              wc.loadURL(url).catch(() => {});
             } else wc.reloadIgnoringCache();
             this.pollTimer = setTimeout(poll, 1000);
             return;

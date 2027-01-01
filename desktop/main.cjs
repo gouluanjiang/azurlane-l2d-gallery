@@ -26,17 +26,23 @@ const argument = name => {
   return i >= 0 ? process.argv[i + 1] : undefined;
 };
 const appRoot = path.resolve(__dirname, '..');
+const isMac = process.platform === 'darwin';
+const portableWindows = app.isPackaged && process.platform === 'win32';
 // galleryTryout: the official gallery itself carries the tryout for that release
 // (keeps the gallery's own name, profile and window), instead of a separate batch app.
-const galleryTryout = require('../package.json').galleryTryout || 0;
+const galleryTryout =
+  require('../package.json').galleryTryout ?? (app.isPackaged ? 0 : require('./tryout/batch.cjs').fullRelease);
 const sampleBuild = require('../package.json').sampleBuild === true || galleryTryout > 0;
 const batchBuild = require('../package.json').batchBuild || galleryTryout || 0;
 const release = batchBuild ? require('./tryout/batch.cjs').releaseFrom(batchBuild) : null;
 const testScope = release?.scope || 'sample';
 const reportScope = release?.scope || 'two-skin-sample';
-const libraryRoot = path.resolve(
-  argument('--library-root') || (app.isPackaged ? path.join(path.dirname(process.execPath), '..') : appRoot)
-);
+const defaultLibrary = isMac
+  ? path.join(app.getPath('appData'), 'azurlane-l2d-gallery')
+  : app.isPackaged
+    ? path.join(path.dirname(process.execPath), '..')
+    : appRoot;
+const libraryRoot = path.resolve(argument('--library-root') || defaultLibrary);
 const sampleTest = sampleBuild && process.argv.includes('--sample-self-test');
 const testRound = String(argument('--test-round') || '1');
 if (!/^[1-9][0-9]?$/.test(testRound)) throw new Error('无效测试轮次');
@@ -67,15 +73,16 @@ app.setName(
 );
 app.setPath('userData', profile);
 app.setPath('sessionData', profile);
-app.setAppUserModelId('gouluanjiang.azurlane.l2d.gallery');
-// Windows occlusion tracking marks a covered window hidden; the online model then lays out
-// with a zero-height canvas and never reports ready. Keep rendering while covered.
-app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+if (process.platform === 'win32') {
+  app.setAppUserModelId('gouluanjiang.azurlane.l2d.gallery');
+  // Windows occlusion tracking can leave the online model with a zero-height canvas.
+  app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+}
 protocol.registerSchemesAsPrivileged([
   { scheme: 'l2d', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
 ]);
-// Heights of the gallery and tryout top bars (index.html / desktop/tryout/player.css); the
-// window buttons drawn over them use the same height.
+// macOS keeps its native title bar above both web views. Windows draws its
+// controls on top of whichever toolbar is in front.
 const TITLE_BAR = { gallery: 64, tryout: 54 };
 let window,
   worker,
@@ -94,7 +101,8 @@ function currentState() {
     updatedTo: catalog.updatedTo,
     checkedAt: catalog.checkedAt,
     hasRollback: fs.existsSync(path.join(libraryRoot, '.l2d-update/last-success.json')),
-    newRelease: releaseCheck.noticeFrom(readSettings(), app.getVersion())
+    programUpdates: portableWindows,
+    newRelease: portableWindows ? releaseCheck.noticeFrom(readSettings(), app.getVersion()) : null
   };
 }
 function notify() {
@@ -111,33 +119,35 @@ function authorized(event) {
 }
 const { updateSettings, checkModels } = require('./auto-update.cjs');
 const { readSettings, writeSettings } = updateSettings(libraryRoot);
-const program = programUpdater({
-  root: libraryRoot,
-  version: app.getVersion(),
-  // Electron net.fetch cancels manual redirects. Node's fetch exposes
-  // the GitHub Location header for validation before following it.
-  fetchImpl: fetch,
-  blocked: () => !!worker || job.phase === 'running' || !window || window.isDestroyed(),
-  publish: status => {
-    if (!window.isDestroyed()) window.webContents.send('l2d:program-progress', status);
-  },
-  confirm: async ({ version, size }) => {
-    const { response } = await dialog.showMessageBox(window, {
-      type: 'question',
-      buttons: ['下载并重启', '取消'],
-      defaultId: 0,
-      cancelId: 1,
-      title: '更新图鉴程序',
-      message: `从 ${app.getVersion()} 更新到 ${version}？`,
-      detail: `将从 GitHub 下载约 ${Math.ceil(size / 1048576)} MB。校验通过后图鉴会自动重启，保留已下载的图片、收藏、笔记和设置。`
-    });
-    return response === 0;
-  },
-  quit: () => app.quit()
-});
+const program = portableWindows
+  ? programUpdater({
+      root: libraryRoot,
+      version: app.getVersion(),
+      // Electron net.fetch cancels manual redirects. Node's fetch exposes
+      // the GitHub Location header for validation before following it.
+      fetchImpl: fetch,
+      blocked: () => !!worker || job.phase === 'running' || !window || window.isDestroyed(),
+      publish: status => {
+        if (!window.isDestroyed()) window.webContents.send('l2d:program-progress', status);
+      },
+      confirm: async ({ version, size }) => {
+        const { response } = await dialog.showMessageBox(window, {
+          type: 'question',
+          buttons: ['下载并重启', '取消'],
+          defaultId: 0,
+          cancelId: 1,
+          title: '更新图鉴程序',
+          message: `从 ${app.getVersion()} 更新到 ${version}？`,
+          detail: `将从 GitHub 下载约 ${Math.ceil(size / 1048576)} MB。校验通过后图鉴会自动重启，保留已下载的图片、收藏、笔记和设置。`
+        });
+        return response === 0;
+      },
+      quit: () => app.quit()
+    })
+  : null;
 function startUpdate(operation, { auto = false } = {}) {
   if (!['sync', 'check', 'rollback'].includes(operation)) throw new Error('未知操作');
-  if (worker || job.phase === 'running' || program.busy) return { started: false, busy: true };
+  if (worker || job.phase === 'running' || program?.busy) return { started: false, busy: true };
   const { promise: done, resolve: finishedUpdate } = Promise.withResolvers();
   const script = operation === 'check' ? 'check-updates.mjs' : 'sync.mjs';
   const args = operation === 'check' ? ['--apply-local'] : operation === 'rollback' ? ['--rollback'] : ['--public'];
@@ -240,7 +250,7 @@ function startUpdate(operation, { auto = false } = {}) {
 // Asks GitHub for the latest release (one request, only with 自动更新 on, at most every 12 h).
 // The automatic check never downloads a package.
 async function checkRelease(settings) {
-  if (!releaseCheck.checkDue(settings)) return;
+  if (!portableWindows || !releaseCheck.checkDue(settings)) return;
   const latest = await releaseCheck.fetchLatestRelease({
     fetchImpl: (url, options) => net.fetch(url, options),
     userAgent: `AzurLaneL2DGallery/${app.getVersion()}`
@@ -253,7 +263,7 @@ async function checkRelease(settings) {
 // Runs once after start: sync the published catalog (at most every 12 h), then let the
 // tryout look up skins that are still in review. Reloads the page only when something changed.
 async function autoUpdate() {
-  if (program.busy || window.isDestroyed()) return;
+  if (program?.busy || window.isDestroyed()) return;
   const settings = readSettings(),
     now = Date.now();
   if (settings.error) throw new Error(settings.error);
@@ -315,10 +325,12 @@ else {
       // Window titles may be Chinese; HTTP headers must remain ASCII. Electron's
       // protocol.handle builds Web Headers and rejects a non-ByteString UA before
       // our handler runs (ERR_UNEXPECTED for every local subresource).
-      app.userAgentFallback = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) AzurLaneL2DGallery/${app.getVersion()} Chrome/${process.versions.chrome} Electron/${process.versions.electron} Safari/537.36`;
+      const platform = isMac ? 'Macintosh; Intel Mac OS X 10_15_7' : 'Windows NT 10.0; Win64; x64';
+      app.userAgentFallback = `Mozilla/5.0 (${platform}) AppleWebKit/537.36 (KHTML, like Gecko) AzurLaneL2DGallery/${app.getVersion()} Chrome/${process.versions.chrome} Electron/${process.versions.electron} Safari/537.36`;
       if (
-        !fs.existsSync(path.join(libraryRoot, 'data/catalog.json')) ||
-        !fs.existsSync(path.join(libraryRoot, 'assets/skins'))
+        portableWindows &&
+        (!fs.existsSync(path.join(libraryRoot, 'data/catalog.json')) ||
+          !fs.existsSync(path.join(libraryRoot, 'assets/skins')))
       )
         throw new Error('未找到图鉴资料。请保留软件所在的完整文件夹。');
       // Recover a previously interrupted transaction before the offline mirror loads.
@@ -328,11 +340,25 @@ else {
       const release = acquireLock(libraryRoot);
       try {
         recoverInterrupted(libraryRoot);
+        if (isMac || !app.isPackaged) {
+          const { initializeLibrary } = await import('./library.mjs');
+          initializeLibrary(libraryRoot, appRoot);
+        }
       } finally {
         release();
       }
-      Menu.setApplicationMenu(null);
-      // The interface is dark; ask Windows for a dark title bar to match.
+      // Native menu roles supply macOS keyboard shortcuts, including text editing in search fields.
+      Menu.setApplicationMenu(
+        isMac
+          ? Menu.buildFromTemplate([
+              { role: 'appMenu' },
+              { role: 'fileMenu' },
+              { role: 'editMenu' },
+              { label: '显示', submenu: [{ role: 'togglefullscreen' }] },
+              { role: 'windowMenu' }
+            ])
+          : null
+      );
       nativeTheme.themeSource = 'dark';
       if (sampleTest) {
         const log = path.join(libraryRoot, `verification/${reportScope}/round-${testRound}/network-diagnostic.jsonl`);
@@ -389,6 +415,11 @@ else {
             'Content-Security-Policy',
             "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'"
           );
+          if (!app.isPackaged && file === path.join(appRoot, 'index.html')) {
+            const { desktopHtml } = require('./gallery-html.cjs');
+            headers.delete('content-length');
+            return new Response(desktopHtml(await response.text()), { status: response.status, headers });
+          }
           return new Response(response.body, { status: response.status, headers });
         } catch (error) {
           if (sampleTest) errors.push(`本地资源 ${request.url}: ${error.message}`);
@@ -397,17 +428,17 @@ else {
       });
       window = new BrowserWindow({
         title: '碧蓝航线图鉴',
-        // No system title bar: the page's top bar takes its place (drag regions in the page CSS) and
-        // Windows draws only the minimize / maximize / close buttons over its right end.
-        titleBarStyle: 'hidden',
-        titleBarOverlay: { color: '#00000000', symbolColor: '#c5d2e6', height: TITLE_BAR.gallery },
+        ...(!isMac && {
+          titleBarStyle: 'hidden',
+          titleBarOverlay: { color: '#00000000', symbolColor: '#c5d2e6', height: TITLE_BAR.gallery },
+          autoHideMenuBar: true
+        }),
         width: 1440,
         height: 940,
         minWidth: 1120,
         minHeight: 740,
         backgroundColor: '#080d17',
         show: false,
-        autoHideMenuBar: true,
         icon: path.join(__dirname, 'icon.png'),
         webPreferences: {
           preload: path.join(__dirname, 'preload.cjs'),
@@ -444,7 +475,7 @@ else {
         if (!selfTest && !sampleTest) window.show();
       });
       window.on('close', event => {
-        if (program.busy && !quitting) {
+        if (program?.busy && !quitting) {
           event.preventDefault();
           dialog.showMessageBox(window, {
             type: 'info',
@@ -466,18 +497,20 @@ else {
         authorized(event);
         return currentState();
       });
-      ipcMain.handle('l2d:program-check', event => {
-        authorized(event);
-        return program.check();
-      });
-      ipcMain.handle('l2d:program-install', (event, version) => {
-        authorized(event);
-        return program.install(version);
-      });
-      ipcMain.handle('l2d:program-cancel', event => {
-        authorized(event);
-        program.cancel();
-      });
+      if (program) {
+        ipcMain.handle('l2d:program-check', event => {
+          authorized(event);
+          return program.check();
+        });
+        ipcMain.handle('l2d:program-install', (event, version) => {
+          authorized(event);
+          return program.install(version);
+        });
+        ipcMain.handle('l2d:program-cancel', event => {
+          authorized(event);
+          program.cancel();
+        });
+      }
       ipcMain.handle('l2d:start', (event, operation) => {
         authorized(event);
         const { started, busy } = startUpdate(operation);
@@ -492,7 +525,7 @@ else {
         const allowed = {};
         for (const key of ['autoSync', 'autoTryout']) if (typeof patch?.[key] === 'boolean') allowed[key] = patch[key];
         const next = writeSettings(allowed);
-        if ('autoSync' in allowed)
+        if (portableWindows && 'autoSync' in allowed)
           window.webContents.send('l2d:release', releaseCheck.noticeFrom(next, app.getVersion()));
         return next;
       });
@@ -524,8 +557,7 @@ else {
           favorites,
           onState: value => {
             if (window.isDestroyed()) return;
-            // The window buttons match the height of whichever top bar is in front.
-            window.setTitleBarOverlay({ height: value.open ? TITLE_BAR.tryout : TITLE_BAR.gallery });
+            if (!isMac) window.setTitleBarOverlay({ height: value.open ? TITLE_BAR.tryout : TITLE_BAR.gallery });
             window.webContents.send('l2d:tryout', value);
           },
           onFavorites: ids => {
@@ -548,7 +580,7 @@ else {
         return tryout.open(id);
       });
       await window.loadURL('l2d://gallery/index.html');
-      if (argument('--post-update')) {
+      if (portableWindows && argument('--post-update')) {
         // A valid catalog and working renderer must both be available before
         // the updater considers the new installation healthy.
         const ready = await window.webContents.executeJavaScript(`new Promise(resolve=>{
@@ -560,7 +592,7 @@ else {
         if (!ready) throw new Error('升级后图鉴未能正常启动');
         acknowledge(libraryRoot, argument('--post-update'), app.getVersion());
       }
-      if (process.argv.includes('--program-update-failed')) {
+      if (portableWindows && process.argv.includes('--program-update-failed')) {
         dialog.showMessageBox(window, {
           type: 'warning',
           message: '新版未能安装，已恢复原版本。',
@@ -616,7 +648,7 @@ else {
         );
         fs.mkdirSync(path.dirname(failurePath), { recursive: true });
         fs.writeFileSync(failurePath, JSON.stringify({ error: error.stack }, null, 2));
-      } else if (!argument('--post-update')) dialog.showErrorBox('图鉴启动失败', error.message);
+      } else if (!portableWindows || !argument('--post-update')) dialog.showErrorBox('图鉴启动失败', error.message);
       quitting = true;
       if (worker) worker.kill();
       app.exit(1);

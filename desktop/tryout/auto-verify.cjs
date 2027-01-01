@@ -4,11 +4,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { lookupScript, recordFrom } = require('./site-lookup.cjs');
-const { alternateModelUrl } = require('./samples.cjs');
+const { modelUrl } = require('./samples.cjs');
 const { validLocalRecords, modelInUse } = require('./batch.cjs');
 
 const STORE = '.desktop-data/tryout-auto-verify.json';
-const MODEL_PAGE = 'https://l2d.su/azurlane/skins/818011/';
+const MODEL_PAGE = modelUrl('818011');
 const emptyStore = () => ({ schemaVersion: 1, records: [], attempts: {} });
 
 function loadStore(libraryRoot) {
@@ -135,18 +135,18 @@ class AutoVerifier {
       unresolved = [];
     // After a site deploy, this window's cache (or the CDN) can keep an old copy of the page that
     // points at removed scripts ("Failed to load module script"), and it never mounts. Then clear
-    // this session's cache and try the page's other address, as the tryout's model view does.
+    // this session's cache and load the current page again.
     let staleScripts = false;
     wc.on('console-message', details => {
       if (/Failed to load module script/.test(details.message)) staleScripts = true;
     });
     const open = async () => {
-      for (const [attempt, url] of [MODEL_PAGE, alternateModelUrl(MODEL_PAGE, { onlineId: '818011' })].entries()) {
+      for (let attempt = 0; attempt < 2; attempt++) {
         active();
         if (attempt) await session.clearCache().catch(() => {});
         staleScripts = false;
         try {
-          await bounded(wc.loadURL(url), 30000);
+          await bounded(wc.loadURL(MODEL_PAGE), 30000);
         } catch {
           active();
           wc.stop();

@@ -18,6 +18,17 @@ exports.run = async ({window,libraryRoot,errors,currentState,liveSync}) => {
   assert.equal(initial.originals,initial.cards);
   assert.equal(initial.guideUi,0); // gameplay guides were retired in 2026-11
   assert.equal(initial.nodeExposed,'undefined');
+  if(process.platform==='darwin'){
+    assert.ok(require('electron').Menu.getApplicationMenu(),'macOS 应用菜单');
+    const macSearch=await evaluate(`(()=>{
+      const field=document.getElementById('search');
+      document.dispatchEvent(new KeyboardEvent('keydown',{key:'f',metaKey:true}));
+      const focused=document.activeElement===field;
+      field.blur();
+      return document.body.classList.contains('mac')&&focused;
+    })()`);
+    assert.ok(macSearch,'macOS 通过 ⌘F 聚焦搜索框');
+  }
   // Searching and clearing must preserve the original cards and their images.
   const result = await evaluate(`(()=>{
     const grid=document.querySelector('#grid'), search=document.querySelector('#search');
@@ -95,6 +106,7 @@ exports.run = async ({window,libraryRoot,errors,currentState,liveSync}) => {
   await until(()=>evaluate("document.querySelector('#guideModal').hidden && !document.body.classList.contains('guide-open')"),'大图已关闭');
   await evaluate("document.querySelector('#desktop-settings').click()");
   assert.equal(await evaluate("document.querySelector('#desktop-settings-dialog').open"),true);
+  assert.equal(await evaluate("document.getElementById('desktop-program').closest('.desktop-row').hidden"),!currentState().programUpdates);
   await evaluate("document.querySelector('#desktop-settings-dialog [data-close]').click();document.querySelector('#desktop-details').click()");
   assert.equal(await evaluate("document.querySelector('#desktop-log-dialog').open"),true);
   await evaluate("document.querySelector('#desktop-log-dialog [data-close]').click()");

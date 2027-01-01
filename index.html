@@ -935,7 +935,8 @@ document.addEventListener('keydown',event=>{
   if(event.isComposing||document.querySelector('dialog[open]')) return;
   const typing=event.target instanceof Element&&event.target.closest('input,select,textarea,dialog');
   if(guideModal.hidden){
-    if((event.key==='/'&&!typing)||(event.ctrlKey&&event.key.toLowerCase()==='f')){ event.preventDefault(); q.focus(); q.select(); }
+    const findModifier=window.l2dDesktop?.isMac?event.metaKey&&!event.ctrlKey&&!event.altKey:event.ctrlKey;
+    if((event.key==='/'&&!typing)||(findModifier&&event.key.toLowerCase()==='f')){ event.preventDefault(); q.focus(); q.select(); }
     else if(event.key.toLowerCase()==='w'&&!narrow.matches&&!typing&&!event.ctrlKey&&!event.altKey&&!event.metaKey) setWide(!wide);
     else if(event.key==='Escape'){ if(filterPanel.classList.contains('open')) toggleFilters(false); else if(document.activeElement===q&&q.value){ q.value=''; renderSearch(); } }
     return;

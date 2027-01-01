@@ -16,9 +16,8 @@ const definitions = Object.freeze([
     verifiedAt: '2026-09-12'
   }
 ]);
-// l2d.su moved Azur Lane skin pages from /cn/skins/<id>/ to /azurlane/skins/<id>/
-// (seen 2026-11-06). The old path still loads but rewrites itself to the new one,
-// so both paths of the same skin are accepted; any other skin is still rejected.
+// Permit legacy in-page navigation for the same skin, but always start and
+// retry on /azurlane/. Direct requests to /cn/ now return HTTP 404.
 const modelPaths = onlineId => [`/azurlane/skins/${onlineId}/`, `/cn/skins/${onlineId}/`];
 const modelUrl = onlineId => `https://l2d.su${modelPaths(onlineId)[0]}`;
 function samplesFrom(catalog) {
@@ -43,16 +42,4 @@ function allowedModelUrl(value, sample) {
     return false;
   }
 }
-// The other accepted address of the same skin. During a site deploy the CDN can keep a stale
-// copy of one page that points at removed scripts; the other path is cached separately.
-function alternateModelUrl(currentUrl, sample) {
-  let current = '';
-  try {
-    current = new URL(currentUrl).pathname;
-  } catch {
-    /* use the first path */
-  }
-  const path = modelPaths(String(sample.onlineId)).find(p => p !== current) || modelPaths(String(sample.onlineId))[1];
-  return `https://l2d.su${path}`;
-}
-module.exports = { definitions, samplesFrom, allowedModelUrl, modelUrl, alternateModelUrl };
+module.exports = { definitions, samplesFrom, allowedModelUrl, modelUrl };

@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const api=window.l2dTryout, $=id=>document.getElementById(id);
+  document.body.classList.toggle('mac',api.isMac);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ICONS={
     back:'<path d="M10 6l-6 6 6 6M4 12h16"/>',swap:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>',

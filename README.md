@@ -7,13 +7,13 @@
 **翻看高清原图，一键试玩 Live2D：《碧蓝航线》全部 L2D 皮肤的本地图鉴。**
 
 [![最新版本](https://img.shields.io/github/v/release/gouluanjiang/azurlane-l2d-gallery?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC)](https://github.com/gouluanjiang/azurlane-l2d-gallery/releases/latest)
-![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20x64-blue)
+![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20x64%20%7C%20macOS-blue)
 [![收录](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgouluanjiang%2Fazurlane-l2d-gallery%2Fmain%2Fdata%2Fcatalog.json&query=%24.skins.length&label=%E6%94%B6%E5%BD%95&suffix=%20%E6%AC%BE&color=ff69b4)](data/catalog.json)
 [![资料更新至](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgouluanjiang%2Fazurlane-l2d-gallery%2Fmain%2Fdata%2Fcatalog.json&query=%24.updatedTo&label=%E8%B5%84%E6%96%99%E6%9B%B4%E6%96%B0%E8%87%B3&color=2f8f86)](https://github.com/gouluanjiang/azurlane-l2d-gallery/actions/workflows/update.yml)
 [![CI](https://github.com/gouluanjiang/azurlane-l2d-gallery/actions/workflows/ci.yml/badge.svg)](https://github.com/gouluanjiang/azurlane-l2d-gallery/actions/workflows/ci.yml)
 [![自动收录](https://github.com/gouluanjiang/azurlane-l2d-gallery/actions/workflows/update.yml/badge.svg)](https://github.com/gouluanjiang/azurlane-l2d-gallery/actions/workflows/update.yml)
 
-**[下载最新版](https://github.com/gouluanjiang/azurlane-l2d-gallery/releases/latest)** · [快速开始](#快速开始) · [使用教程](#使用教程) · [常见问题](#常见问题) · [问题反馈](https://github.com/gouluanjiang/azurlane-l2d-gallery/issues/new/choose)
+**[下载 Windows 版](https://github.com/gouluanjiang/azurlane-l2d-gallery/releases/latest)** · [Mac 桌面版](#mac-桌面版) · [快速开始](#快速开始) · [使用教程](#使用教程) · [常见问题](#常见问题) · [问题反馈](https://github.com/gouluanjiang/azurlane-l2d-gallery/issues/new/choose)
 
 </div>
 
@@ -47,6 +47,24 @@
 - **键盘也能全程操作：** 搜索、选卡片、看原图、试玩、收藏都有快捷键。
 
 ## 快速开始
+
+### Mac 桌面版
+
+在 Mac 上安装 [Node.js](https://nodejs.org/) 22.12 或更高版本（推荐 24），克隆仓库后在项目目录运行以下命令。
+
+```bash
+npm ci
+npm run desktop:build:mac
+open "dist/碧蓝航线图鉴.app"
+```
+
+应用按本机 Node.js 的架构打包，已在 Apple Silicon 上验证。构建后可将 `碧蓝航线图鉴.app` 拖到“应用程序”，以后直接双击打开。此构建使用本地临时签名，未经 Apple 公证。开发时可在 `npm ci` 后直接运行 `npm run desktop:dev`。
+
+首次启动会自动下载并校验原图。选中皮肤后按 `P` 或点击“进入试玩”，等模型就绪后可点击人物或播放左侧的动作。试玩需要联网访问 l2d.su，已下载的原图可以离线查看。
+
+Mac 开发模式和打包版共用 `~/Library/Application Support/azurlane-l2d-gallery/`。在“设置与更新 → 图鉴数据文件夹”中可以打开它。皮肤目录和在线模型映射会自动检查。应用本身升级时，请退出应用，用新版源码重新构建并替换 `.app`，原图、收藏和设置都会保留。
+
+### Windows 便携版
 
 1. 到 [Releases](https://github.com/gouluanjiang/azurlane-l2d-gallery/releases/latest) 下载 `azurlane-l2d-gallery-<版本>-win-x64.zip`（约 150 MB）。
 2. 解压到普通文件夹，例如 `D:\碧蓝航线图鉴`。不要放进 `C:\Program Files` 这类需要管理员权限的位置。
@@ -145,25 +163,25 @@
 
 | 位置 | 用来做什么 |
 | --- | --- |
-| 设置 → 程序更新 | 查询新版，确认后下载、校验并重启 |
+| 设置 → 程序更新（Windows 便携版） | 查询新版，确认后下载、校验并重启 |
 | 设置 → 皮肤目录 → 检查更新 | 想立刻接收云端已收录的新皮肤 |
 | 设置 → 自动更新 | 关闭启动时的自动检查，或关闭自动为新皮肤查找试玩模型 |
-| 设置 → 软件文件夹 / 回退皮肤目录 | 打开图鉴文件夹，或恢复上一次同步前的皮肤目录。程序版本和已下载的图片保持不变 |
+| 设置 → 软件文件夹（Mac 上为“图鉴数据文件夹”） / 回退皮肤目录 | 打开图鉴文件夹，或恢复上一次同步前的皮肤目录。程序版本和已下载的图片保持不变 |
 | 设置 → 更多 | 维护刚结束、云端还没收录时“从官方公告直接检查”；查看更新记录；快捷键一览 |
 | 右上角的状态提示 | 平时不显示；正在检查、下载图片或更新失败时才出现，点它查看更新记录 |
-| 右上角的“新版本 x.y.z” | 直接打开程序更新。发行记录可从「设置 → 更多」查看 |
+| 右上角的“新版本 x.y.z”（Windows 便携版） | 直接打开程序更新。发行记录可从「设置 → 更多」查看 |
 
 如果自动更新设置文件 `.desktop-data/auto-update.json` 损坏，程序会暂停自动联网检查并保留原文件。修复后请重启图鉴。
 
 首次启动下载图片时，右上角会显示“正在下载图片 x / 总数”，下载好的图片会陆续出现在卡片上，不用等全部完成。
 
-窗口没有系统标题栏：按住顶栏的空白处可以拖动窗口，双击最大化。
+Mac 使用系统标题栏。Windows 可以按住顶栏的空白处拖动窗口，双击最大化。
 
 ### 键盘快捷键
 
 | 按键 | 作用 |
 | --- | --- |
-| `/` | 跳到搜索框 |
+| `/` 或 Mac 上的 `⌘F` | 跳到搜索框 |
 | 方向键 | 在卡片之间移动。在搜索框按 `↓` 选中第一张卡片 |
 | `Home` / `End` | 跳到当前列表的第一张 / 最后一张卡片，全屏看图时也可用 |
 | `Enter` | 全屏看选中的原图 |
@@ -183,11 +201,11 @@
 | 云端收录 | 读取官方维护公告正文，与 WIKI 核对角色、皮肤名、类型和原图；返场不重复收录 | 每周三、周六 北京时间 10:17 |
 | 本机同步 | 下载新原图并逐张校验，全部成功才切换目录；失败时保留现有图鉴，可一键回退 | 启动后约 5 秒，最多每 12 小时一次 |
 | 试玩开放 | 在后台隐藏窗口里用 l2d.su 自己的搜索查找模型，只有唯一对应才开放 | 每次启动 |
-| 新版本提醒 | 查询本仓库的最新 Release，有新版本就在右上角提示 | 随本机同步一起，最多每 12 小时一次 |
+| 新版本提醒（Windows 便携版） | 查询本仓库的最新 Release，有新版本就在右上角提示 | 随本机同步一起，最多每 12 小时一次 |
 
-本机同步和试玩查找都可以在设置里关闭。关闭启动检查后仍可手动检查程序版本。补图连续失败 3 张时会暂停，恢复网络或腾出空间后再点「检查更新」即可继续。
+本机同步和试玩查找都可以在设置里关闭。Windows 便携版关闭启动检查后仍可手动检查程序版本。补图连续失败 3 张时会暂停，恢复网络或腾出空间后再点「检查更新」即可继续。
 
-更新程序前，请等待皮肤同步和模型核对结束，并预留约 1 GB 空间。下载或校验失败会保留原程序。安装期间请勿移动文件夹或再次启动。若新版在启动确认前退出，升级助手会尝试恢复原程序。若升级意外中断，可关闭图鉴，按上面的手动升级方式恢复两个程序文件。
+更新 Windows 便携版程序前，请等待皮肤同步和模型核对结束，并预留约 1 GB 空间。下载或校验失败会保留原程序。安装期间请勿移动文件夹或再次启动。若新版在启动确认前退出，升级助手会尝试恢复原程序。若升级意外中断，可关闭图鉴，按上面的手动升级方式恢复两个程序文件。
 
 <details>
 <summary>查看更新流程图</summary>
@@ -251,7 +269,7 @@ flowchart TD
 <details>
 <summary><b>模型一直显示“正在加载”？</b></summary>
 
-等它自动重试一次；还不行就点“重新尝试”，或点“在浏览器打开”确认网站本身是否正常。
+如果下方出现 Cloudflare 的“请验证您是真人”，请在试玩台内手动完成验证。等待验证期间程序会暂停自动刷新，网站通过验证后会继续加载。若没有验证提示，等它自动重试一次，仍无法加载时可点“重新尝试”或“在浏览器打开”查看网站状态。
 
 </details>
 
@@ -272,14 +290,14 @@ flowchart TD
 <details>
 <summary><b>窗口怎么拖动？</b></summary>
 
-程序没有系统标题栏。按住顶栏的空白处（按钮和搜索框以外的地方）就能拖动，双击最大化；最小化、最大化、关闭按钮在右上角。
+Mac 直接拖动系统标题栏，左上角有关闭、最小化和全屏按钮。Windows 按住顶栏的空白处就能拖动，双击最大化。
 
 </details>
 
 <details>
 <summary><b>能在 Mac 或浏览器里用吗？</b></summary>
 
-克隆本仓库后，保留 `data/skins-data.js` 和 `desktop/gallery-view.js`，可用浏览器直接打开 `index.html` 离线浏览（图片需先由桌面版或 `node scripts/sync.mjs` 下载到 `assets`）；便携版压缩包里没有这个页面。试玩台、收藏、自动同步和自动核对只有 Windows 桌面版提供。
+[Mac 桌面版](#mac-桌面版)支持试玩、收藏、自动同步和模型核对。浏览器只能浏览图鉴。用浏览器时，在仓库目录运行 `npm run sync` 将图片下载到该目录的 `assets`，再打开 `index.html`。Mac 桌面版的数据目录与网页分开。
 
 </details>
 
@@ -294,16 +312,16 @@ flowchart TD
 ## 隐私与数据
 
 - 程序不需要任何账号，也不收集或上传使用数据。
-- 原图、自动核对结果、收藏、设置和本机生成的卡片小图（`.desktop-data/thumbs`，约 20 MB，删掉会自动重新生成）都保存在程序文件夹内，不会上传。
+- 原图、自动核对结果、收藏、设置和本机生成的卡片小图（`.desktop-data/thumbs`，约 20 MB，删掉会自动重新生成）保存在本机。Windows 存在便携版文件夹内，Mac 存在 `~/Library/Application Support/azurlane-l2d-gallery/`。
 - **联网只访问这些地址：** GitHub（皮肤目录，以及本仓库最新 Release 的版本号 `api.github.com/repos/gouluanjiang/azurlane-l2d-gallery/releases/latest`）、WIKI 图床 `patchwiki.biligame.com`（原图）、Bilibili 官网与 WIKI（本机检查）、l2d.su（在线模型与自动核对）。下载地址必须是 HTTPS 且在已核对的图床名单内。
 - **程序更新**　后台只查版本。确认后才从本仓库的 GitHub Release 下载 Windows x64 便携包，允许跳转到 `release-assets.githubusercontent.com`，并按 GitHub 发行元数据校验文件大小和 SHA-256。无需登录或管理员权限。
 
 ## 开发
 
 <details>
-<summary>从源码构建</summary>
+<summary>从源码构建 Windows 便携版</summary>
 
-安装 [Node.js 22](https://nodejs.org/) 或更新版本，克隆本仓库后在项目文件夹里执行：
+安装 [Node.js 22.12](https://nodejs.org/) 或更新版本，克隆本仓库后在项目文件夹里执行：
 
 ```powershell
 npm ci
@@ -328,7 +346,9 @@ npm run release:pack    # 可选：生成便携版压缩包
 npm test                 # 单元测试
 npm run validate         # 校验目录元数据
 npm run validate:local   # 同时校验本地图片
-npm run desktop:build    # 打包桌面版
+npm run desktop:dev      # 运行 Electron 图鉴与试玩台
+npm run desktop:build:mac # 在 Mac 上构建 .app
+npm run desktop:build    # 按当前系统打包 Windows 或 Mac 桌面版
 npm run release:pack     # 生成便携版压缩包
 ```
 

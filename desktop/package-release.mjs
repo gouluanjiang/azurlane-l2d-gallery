@@ -16,7 +16,7 @@ const run = (command, args) => {
 };
 // Every file that carries the version must agree before anything is built.
 run(process.execPath, [path.join(root, 'scripts/check-version.mjs')]);
-if (!process.argv.includes('--skip-build')) run(process.execPath, [path.join(root, 'desktop/build.mjs')]);
+if (!process.argv.includes('--skip-build')) run(process.execPath, [path.join(root, 'desktop/build-windows.mjs')]);
 
 const runtime = path.join(root, '.desktop');
 const appPackage = JSON.parse(fs.readFileSync(path.join(runtime, 'resources/app/package.json'), 'utf8'));

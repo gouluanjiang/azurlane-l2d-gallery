@@ -2,6 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import siteStatus from '../desktop/tryout/site-status.cjs';
 
+test('a manual site check pauses reloads only while the model is waiting', () => {
+  const widget = { url: 'https://challenges.cloudflare.com/cdn-cgi/challenge-platform/' };
+  const ui = { modelLoaded: false, canvas: null, loading: '' };
+  assert.equal(siteStatus.waitingForVerification(ui, [widget]), true);
+  for (const patch of [{ modelLoaded: true }, { canvas: { width: 800 } }, { loading: '5%' }])
+    assert.equal(siteStatus.waitingForVerification({ ...ui, ...patch }, [widget]), false);
+  assert.equal(siteStatus.waitingForVerification(ui, [{ ...widget, detached: true }]), false);
+  assert.equal(siteStatus.waitingForVerification(ui, [{ url: 'https://challenges.cloudflare.com.example.com/' }]), false);
+  assert.equal(siteStatus.waitingForVerification(ui, []), false);
+});
+
 test('page load errors separate a site outage and a missing network from one model failing', () => {
   for (const error of ['ERR_NAME_NOT_RESOLVED', 'net::ERR_CONNECTION_REFUSED', 'ERR_CONNECTION_TIMED_OUT', 'ERR_TIMED_OUT', 'ERR_SSL_PROTOCOL_ERROR', 'ERR_EMPTY_RESPONSE'])
     assert.equal(siteStatus.classifyLoadError(error), 'site-down', error);
